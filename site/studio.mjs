@@ -5,9 +5,13 @@ const art=$('art'), glass=$('glass'), source=square(1152), dialog=$('dialog')
 const original=source.getContext('2d',{willReadFrequently:true})
 const photoNames=['Biscuit','Pip','Teddy','Kiki']
 let bm=false, plan, sample=0, atlas, samples, active=29*48+39, plain=false, order=null
+let loading=false, displayedOrder=null
 const t=(en,ms)=>bm?ms:en
 const money=n=>'RM'+(n/100).toFixed(2)
-const giftLabel=()=>t('Give RM15 & save','Sumbang RM15 & simpan')
+const giftLabel=()=>{
+  const amount=(order?.amount??1500)/100
+  return t('Give RM'+amount+' & save','Sumbang RM'+amount+' & simpan')
+}
 function label(id,value){($(id).querySelector('span')||$(id)).textContent=value}
 function localize(){
   document.documentElement.lang=bm?'ms':'en'
@@ -20,7 +24,10 @@ function localize(){
   $('sub').textContent=t('Turn a photo of your pet into a mosaic of rescue cats and dogs. Take home the art and help fund their care.','Jadikan foto si manja anda mozek 64 kucing dan anjing yang diselamatkan. Simpan karya dan bantu biayai penjagaan mereka.')
   label('choose',t('Choose a pet photo','Pilih foto si manja'))
   $('private').textContent=t('Your photo stays on this device.','Foto kekal pada peranti ini.')
-  $('try').textContent=t('Or try a sample','Cuba contoh')
+  $('retry').textContent=t('Try again','Cuba lagi')
+  $('closeModal').ariaLabel=t('Close','Tutup')
+  art.ariaLabel=t('Explore the portrait. Use arrow keys and Enter to meet a rescue pet.','Terokai potret. Gunakan kekunci anak panah dan Enter untuk mengenali haiwan.')
+  galleryStatus()
   $('giftTitle').textContent=t('Your digital keepsake','Kenangan digital')
   $('demo').textContent=t('Demo checkout · No real charges','Bayaran simulasi · Tiada caj sebenar')
   $('fiction').textContent=t('All animals and shelters in this demo are fictional.','Semua haiwan dan pusat perlindungan dalam demo ini rekaan.')
@@ -34,6 +41,7 @@ function localize(){
   updateCaption()
 }
 function modal(tag,title,body){
+  displayedOrder=null
   $('content').innerHTML='<div class="tag">'+tag+'</div><h2 id="dialogTitle">'+title+'</h2>'+body
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
@@ -95,10 +103,13 @@ function build(image,x,y,side,preset){
   original.fillStyle='#fff'
   original.fillRect(0,0,1152,1152)
   original.drawImage(image,x,y,side,side,0,0,1152,1152)
+  if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null}
   sample=preset; plain=false; order=null; active=29*48+39
   plan=compose(source)
   for(const [i,el] of [...$('pets').children].entries())el.setAttribute('aria-pressed',String(i===sample))
-  $('give').disabled=false
+  for(const id of ['give','compare','meet'])$(id).disabled=false
+  art.tabIndex=0
+  art.setAttribute('aria-disabled','false')
   $('error').hidden=true
   preview();localize()
 }
@@ -126,7 +137,7 @@ function crop(img){
 $('choose').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''
-  if(!file)return
+  if(!file||!atlas)return
   const url=URL.createObjectURL(file)
   try{
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error()
@@ -141,26 +152,52 @@ $('file').onchange=async e=>{
 }
 const row=(title,value,css='')=>'<div class="row '+css+'"><span>'+title+'</span><strong>'+value+'</strong></div>'
 const newOrder=amount=>({amount,id:crypto.randomUUID()})
+// Tie responses to the order, even if the dialog was closed and reopened.
+function orderStatus(o){
+  if(!dialog.open || displayedOrder!==o || order!==o)return
+  const button=$('confirm')
+  button.disabled=!!o.busy
+  for(const b of dialog.querySelectorAll('[data-gift]'))b.disabled=!!(o.busy||o.retry)
+  button.textContent=o.busy ? t('Waiting for confirmation…','Menunggu pengesahan…') :
+    o.receipt ? t('Reverse demo gift','Batalkan sumbangan demo') :
+    (o.retry ? t('Retry RM','Cuba lagi RM') : t('Simulate RM','Simulasi RM'))+o.amount/100+' →'
+  $('warning').textContent=o.busy || !o.retry ? '' : o.retry==='limited' ?
+    t('Too many attempts. Try again in one minute.','Terlalu banyak percubaan. Cuba lagi dalam seminit.') :
+    t('No confirmation received. Retry this same demo order.','Tiada pengesahan. Cuba semula pesanan demo ini.')
+}
 async function send(action){
-  const o=order, b=$('confirm')
-  if(!o||o.busy)return
-  o.busy=true;b.disabled=true
+  const o=order
+  if(!o||o.busy||displayedOrder!==o)return
+  o.busy=true
+  orderStatus(o)
+  const abort=new AbortController()
+  const timeout=setTimeout(()=>abort.abort(),15000)
+  let r
   try{
-    const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:o.amount,id:o.id})})
+    const res=await fetch('/api/'+action,{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:o.amount,id:o.id})})
     if(!res.ok)throw Error(String(res.status))
-    const r=await res.json()
-    if(r.id!==o.id || r.amount!==o.amount || r.charged!==0 || r.status!==(action==='give'?'simulated':'reversed'))throw Error()
-    if(action==='reverse'){
-      if(order===o)order=null
-      if(dialog.open && $('confirm')===b)modal(t('Demo checkout','Simulasi'),t('Gift reversed','Sumbangan dibatalkan'),'<p>'+t('The demo balance for this receipt is RM0. Nothing was charged.','Baki simulasi untuk resit ini ialah RM0. Tiada caj dikenakan.')+'</p>')
-    }else{
-      o.receipt=r
-      if(order===o && dialog.open && $('confirm')===b)receipt(o)
-    }
-    localize()
+    r=await res.json()
+    const net=action==='give'?o.amount-100-Math.round(o.amount*.03):0
+    if(r.id!==o.id || r.amount!==o.amount || r.net!==net || r.charged!==0 || r.status!==(action==='give'?'simulated':'reversed'))throw Error()
   }catch(e){
-    if($('confirm')===b)$('warning').textContent=e.message==='429'?t('Too many attempts. Try again in one minute.','Terlalu banyak percubaan. Cuba lagi dalam seminit.'):t('No confirmation received. Retry this same demo order.','Tiada pengesahan. Cuba semula pesanan demo ini.')
-  }finally{o.busy=false;b.disabled=false}
+    o.retry=e.message==='429'?'limited':'unknown'
+    return
+  }finally{
+    clearTimeout(timeout)
+    o.busy=false
+    orderStatus(o)
+  }
+  if(order!==o)return
+  const showing=dialog.open && displayedOrder===o
+  o.retry=null
+  if(action==='reverse'){
+    order=null
+    if(showing)modal(t('Demo checkout','Simulasi'),t('Gift reversed','Sumbangan dibatalkan'),'<p>'+t('The demo balance for this receipt is RM0. Nothing was charged.','Baki simulasi untuk resit ini ialah RM0. Tiada caj dikenakan.')+'</p>')
+  }else{
+    o.receipt=r
+    if(showing)receipt(o)
+  }
+  localize()
 }
 function checkout(){
   if(!plan)return
@@ -175,11 +212,12 @@ function checkout(){
     '<button id="confirm" class="primary">'+t('Simulate RM','Simulasi RM')+amount/100+' →</button><div id="warning" role="alert" class="error"></div><div class="note">'+t('No money moves. No card, personal details or photo is sent. Only the gift amount and a random order ID reach the demo ledger.','Wang sebenar tidak dipindahkan. Hanya amaun dan ID rawak dihantar. Foto, maklumat peribadi dan kad tidak dihantar.')+'</div>')
   const mini=square(120);draw(mini,source,atlas,plan);$('mini').src=mini.toDataURL()
   for(const b of document.querySelectorAll('[data-gift]'))b.onclick=()=>{
-    if(order.busy)return
+    if(order.busy||order.retry)return
     if(order.amount!==+b.dataset.gift)order=newOrder(+b.dataset.gift)
     checkout()
   }
   $('confirm').onclick=()=>send('give')
+  displayedOrder=order;orderStatus(order)
 }
 let downloadURL
 function receipt(o){
@@ -187,10 +225,11 @@ function receipt(o){
   modal(t('Demo receipt · RM0 charged','Resit demo · RM0 dicaj'),t('Made with care','Dengan kasih sayang'),
     '<p>'+t('Your simulated gift would leave','Sumbangan simulasi ini memberi')+' <strong>'+money(r.net)+'</strong> '+t('for the shared care fund after the estimated fee.','kepada dana penjagaan selepas anggaran caj.')+'</p><div class="receipt">DEMO · '+r.id+'</div><p id="preparing">'+t('Preparing your portrait…','Menyediakan potret…')+'</p><button id="confirm" class="outline">'+t('Reverse demo gift','Batalkan sumbangan demo')+'</button><div id="warning" role="alert" class="error"></div><p class="note">'+t('Save before changing photos. The file is created on this device.','Simpan sebelum menukar foto. Fail dijana pada peranti ini.')+'</p>')
   $('confirm').onclick=()=>send('reverse')
+  displayedOrder=o;orderStatus(o)
   const target=$('preparing'), ready=square(3072)
   draw(ready,source,atlas,plan)
   ready.toBlob(blob=>{
-    if(!target.isConnected)return
+    if(!target.isConnected||o!==order)return
     if(!blob){target.textContent=t('Unable to export. Close other tabs and retry.','Eksport gagal. Tutup tab lain dan cuba lagi.');return}
     if(downloadURL)URL.revokeObjectURL(downloadURL)
     downloadURL=URL.createObjectURL(blob)
@@ -231,14 +270,37 @@ $('model').onclick=()=>{
     row(t('This device · placement','Peranti ini · padanan'),plan?plan.ms.toFixed(1)+' ms':'—')+
     '<p class="note">'+t('Mean RGB error (RMSE) before blending. Diagonal repeats rose from 11% to 15%. Very light or dark photos can lose contrast. PetFinder.my Adoption Prediction photos used for validation only. Synthetic gallery. Equal space does not guarantee equal attention or donations.','Ralat warna purata (RMSE) sebelum lapisan. Ulangan pepenjuru meningkat daripada 11% kepada 15%. Foto terlalu terang atau gelap mungkin hilang kontras. Foto PetFinder.my untuk ujian sahaja. Galeri rekaan. Ruang sama tidak menjamin perhatian atau sumbangan sama.')+'</p>')
 }
-async function init(){
-  localize()
-  ;[atlas,samples]=await Promise.all([load('assets/rescues.jpg'),load('assets/samples.jpg')])
-  photoNames.forEach((name,i)=>{
-    const btn=document.createElement('button')
-    btn.style.backgroundPosition=(i%2*100)+'% '+(Math.floor(i/2)*100)+'%'
-    btn.ariaLabel=name;btn.title=name;btn.onclick=()=>useSample(i);$('pets').append(btn)
-  })
-  useSample(0)
+// The gallery is essential. The separate sample sheet must never replace an owner's crop.
+function galleryStatus(){
+  $('choose').disabled=$('file').disabled=!atlas
+  $('retryRow').hidden=loading || !!(samples && atlas)
+  $('try').textContent=atlas && samples ? t('Or try a sample','Cuba contoh') :
+    loading ? t('Loading photos…','Memuatkan foto…') :
+    !atlas ? t('The rescue gallery could not load.','Galeri haiwan gagal dimuatkan.') :
+    t('Samples unavailable. You can use your own photo.','Contoh tidak tersedia. Anda boleh guna foto sendiri.')
+  if(!plan)$('caption').textContent=atlas ? t('Choose a photo to start','Pilih foto untuk bermula') :
+    loading ? t('Loading the rescue gallery…','Memuatkan galeri haiwan…') :
+    t('Please retry the gallery.','Sila cuba muatkan galeri semula.')
 }
-init().catch(e=>{$('caption').textContent=t('Unable to open the gallery. Please reload.','Galeri gagal dimuat. Sila muat semula.');console.error(e)})
+async function init(){
+  if(loading)return
+  loading=true
+  localize()
+  await Promise.allSettled([
+    atlas || load('assets/rescues.jpg').then(image=>{atlas=image;galleryStatus()}),
+    samples || load('assets/samples.jpg').then(image=>{samples=image})
+  ])
+  loading=false
+  if(atlas && samples){
+    photoNames.forEach((name,i)=>{
+      const btn=document.createElement('button')
+      btn.style.backgroundPosition=(i%2*100)+'% '+(Math.floor(i/2)*100)+'%'
+      btn.ariaLabel=name;btn.title=name;btn.onclick=()=>useSample(i);$('pets').append(btn)
+      btn.setAttribute('aria-pressed',String(i===sample))
+    })
+    if(!plan)useSample(0)
+  }
+  galleryStatus()
+}
+$('retry').onclick=init
+init()

@@ -1,0 +1,181 @@
+"""Exercise real studio UI with deterministic asset failures and delayed mock receipts.
+
+Run with Python Playwright and a local Chrome or WebKit installation:
+    python tests/connection.py
+    python tests/connection.py --webkit [path/to/pw_run.sh]
+All static assets come from the checkout. No server, payment account or network needed.
+"""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+SITE = Path(__file__).resolve().parents[1] / "site"
+ORIGIN = "http://127.0.0.1:8829/"
+ATLAS = "assets/rescues.jpg"
+SAMPLES = "assets/samples.jpg"
+
+
+def check(browser, scenario):
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.set_default_timeout(6000)
+    pending, errors, posts = [], [], []
+    hold = {ATLAS} if scenario in ("slow gallery", "missing gallery") else set()
+    if scenario in ("slow samples", "missing samples"):
+        hold.add(SAMPLES)
+
+    def local(route):
+        url = route.request.url
+        if url.startswith("blob:" + ORIGIN):
+            return route.continue_()
+        if not url.startswith(ORIGIN):
+            errors.append("unexpected network request")
+            return route.abort()
+        name = url[len(ORIGIN):] or "index.html"
+        if name in hold:
+            hold.remove(name)
+            pending.append(route)
+        elif name in ("api/give", "api/reverse"):
+            body = route.request.post_data_json
+            assert set(body) == {"id", "amount"}
+            posts.append((name, body))
+            pending.append(route)
+        elif name in ("index.html", "style.css", "mark.svg", "studio.mjs", "render.mjs",
+                      "matcher.mjs", "atlas.mjs", "stories.mjs", SAMPLES, ATLAS,
+                      "assets/sans.woff2", "assets/italic.woff2", "assets/roman.woff2"):
+            route.fulfill(path=SITE/name, content_type="text/javascript" if name.endswith(".mjs") else None)
+        else:
+            errors.append(name)
+            route.abort()
+
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", local)
+    page.goto(ORIGIN, wait_until="domcontentloaded")
+    find = page.locator
+
+    def click(selector):
+        find(selector).click()
+
+    def request(selector, name):
+        with page.expect_request(ORIGIN + name):
+            click(selector)
+        expect(find("#confirm")).to_be_disabled()
+        assert len(pending) == 1
+
+    def finish():
+        name, body = posts[-1]
+        reverse = name == "api/reverse"
+        net = 0 if reverse else body["amount"] * 97 // 100 - 100
+        pending.pop().fulfill(json={**body, "status": "reversed" if reverse else "simulated",
+                                    "charged": 0, "net": net})
+
+    def own_photo():
+        expect(find("#choose")).to_be_enabled()
+        page.set_input_files("#file", str(SITE/SAMPLES))
+        click("#apply")
+        expect(find("#dialog")).to_be_hidden()
+        expect(find("#give")).to_be_enabled()
+        return find("#art").evaluate("c=>c.toDataURL()")
+
+    def reopen():
+        click("#closeModal")
+        click("#give")
+
+    if scenario.endswith(("gallery", "samples")):
+        gallery = scenario.endswith("gallery")
+        path = ATLAS if gallery else SAMPLES
+        # Wait for the held request while letting the other, independent asset finish.
+        for _ in range(200):
+            if pending:
+                break
+            page.wait_for_timeout(20)
+        assert len(pending) == 1
+        expect(find("#give")).to_be_disabled()
+        expect(find("#compare")).to_be_disabled()
+        expect(find("#meet")).to_be_disabled()
+        if gallery:
+            expect(find("#file")).to_be_disabled()
+            expect(find("#choose")).to_be_disabled()
+        if scenario.startswith("missing"):
+            pending.pop().abort()
+            expect(find("#retry")).to_be_visible()
+            click("#language")
+            expect(find("#retry")).to_have_text("Cuba lagi")
+            if gallery:
+                expect(find("#choose")).to_be_disabled()
+            else:
+                first = own_photo()
+            click("#retry")
+        else:
+            if not gallery:
+                first = own_photo()
+            pending.pop().fulfill(path=SITE/path, content_type="image/jpeg")
+        expect(find("#pets button")).to_have_count(4)
+        expect(find("#retry")).to_be_hidden()
+        if gallery:
+            expect(find("#give")).to_be_enabled()
+            own_photo()
+        else:
+            assert first == find("#art").evaluate("c=>c.toDataURL()")
+        expect(find('#pets [aria-pressed="true"]')).to_have_count(0)
+        assert not posts
+    else:
+        expect(find("#give")).to_be_enabled()
+        click("#give")
+        click('[data-gift="3000"]')
+        request("#confirm", "api/give")
+        if scenario == "switch portrait":
+            click("#closeModal")
+            click("#pets button:nth-child(2)")
+            click("#model")
+            finish()
+            expect(find("#dialogTitle")).to_have_text("Every face counts")
+            click("#closeModal")
+            click("#give")
+            expect(find('[data-gift="1500"]')).to_have_attribute("aria-pressed", "true")
+            expect(find("#save")).to_have_count(0)
+        else:
+            if scenario == "reopen":
+                reopen()
+                expect(find("#confirm")).to_be_disabled()
+                expect(find('[data-gift="6000"]')).to_be_disabled()
+            elif scenario in ("disconnect", "rate limit"):
+                if scenario == "disconnect":
+                    pending.pop().abort()
+                else:
+                    pending.pop().fulfill(status=429, json={})
+                expect(find("#warning")).to_contain_text("one minute" if scenario == "rate limit" else "Retry")
+                reopen()
+                expect(find("#confirm")).to_be_enabled()
+                expect(find('[data-gift="6000"]')).to_be_disabled()
+                expect(find("#warning")).not_to_be_empty()
+                request("#confirm", "api/give")
+                assert posts[0] == posts[1]
+            finish()
+            expect(find("#save")).to_be_visible()
+            expect(find("#dialog")).to_contain_text("RM28.10")
+            request("#confirm", "api/reverse")
+            reopen()
+            expect(find("#confirm")).to_be_disabled()
+            finish()
+            expect(find("#dialogTitle")).to_have_text("Gift reversed")
+            expect(find("#save")).to_have_count(0)
+            assert posts[0][1] == posts[-1][1]
+            assert len(posts) == (3 if scenario in ("disconnect", "rate limit") else 2)
+    assert not errors, errors
+    assert not pending
+    page.close()
+    print("PASS", scenario, flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--webkit", nargs="?", const="")
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        browser = (pw.chromium.launch(channel="chrome") if args.webkit is None else
+                   pw.webkit.launch(executable_path=args.webkit or None))
+        print(browser.browser_type.name, browser.version, flush=True)
+        for case in ("slow gallery", "missing gallery", "slow samples", "missing samples",
+                     "reopen", "disconnect", "rate limit", "switch portrait"):
+            check(browser, case)
+        browser.close()

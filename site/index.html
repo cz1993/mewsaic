@@ -26,22 +26,23 @@
 <h1 id="title">One portrait.<br><em>64 little lives.</em></h1>
 <p id="sub">Turn a photo of your pet into a mosaic of rescue cats and dogs. Take home the art and help fund their care.</p>
 <div class="input">
-<input type="file" accept="image/jpeg,image/png,image/webp" id="file" hidden>
-<button id="choose" class="solid"><svg><use href="#upload"/></svg><span>Choose a pet photo</span></button>
+<input type="file" accept="image/jpeg,image/png,image/webp" id="file" hidden disabled>
+<button id="choose" disabled class="solid"><svg><use href="#upload"/></svg><span>Choose a pet photo</span></button>
 <div class="small"><svg><use href="#lock"/></svg><span id="private">Your photo stays on this device.</span></div>
-<div class="samples"><span id="try">Or try a sample</span><div id="pets"></div></div>
+<div class="samples"><span id="try" role="status">Loading examples…</span><div id="pets"></div></div>
+<div id="retryRow" hidden><button class="outline" id="retry">Try again</button></div>
 </div>
 <div id="error" role="alert" hidden></div>
 </section>
 <section class="portrait" aria-label="Mosaic studio">
 <div id="frame">
 <div id="board">
-<canvas id="art" width="1152" height="1152" tabindex="0" role="button" aria-label="Explore the portrait. Use arrow keys and Enter to meet a rescue pet."></canvas>
-<canvas id="glass" width="450" height="450" aria-hidden="true"></canvas>
+<canvas id="art" width="1152" height="1152" tabindex="-1" aria-disabled="true" role="button" aria-label="Explore the portrait. Use arrow keys and Enter to meet a rescue pet."></canvas>
+<canvas id="glass" hidden width="450" height="450" aria-hidden="true"></canvas>
 </div>
 <div class="toolbar">
-<button id="compare"><svg><use href="#eye"/></svg><span>Original</span></button>
-<button id="meet"><svg><use href="#heart"/></svg><span>Meet the pets</span></button>
+<button id="compare" disabled><svg><use href="#eye"/></svg><span>Original</span></button>
+<button id="meet" disabled><svg><use href="#heart"/></svg><span>Meet the pets</span></button>
 </div></div>
 <div id="caption" role="status">Making your portrait…</div>
 </section>

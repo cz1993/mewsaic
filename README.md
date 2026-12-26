@@ -27,6 +27,14 @@ npx --yes wrangler@4.177.0 dev --local
 
 Choose your own JPG, PNG or WebP, or try one of the four samples. Drag and zoom in the crop dialog. Tap the mosaic to identify a tile, then use the arrow keys and Enter with the image focused. Compare the original, cycle through stories and check the calculator at zero and ten gifts. Try RM15, RM30 or RM60. Save the JPEG before changing the photo. No payment details are requested.
 
+### Slow connections
+
+The rescue gallery must load before a photo can be cropped. The sample photos load separately. If only the samples fail, you can still choose a photo. Use **Try again** to restore the missing gallery or examples. A late sample will never replace your portrait.
+
+You can close and reopen checkout while the simulated gift or its reversal is pending. If confirmation is lost, retry the same order. The amount is locked until the response arrives or you change photos. As with all demo receipts, save your file before switching portraits or leaving the page.
+
+With Python Playwright and Chrome available, run `python tests/connection.py` to test these cases offline. Use `python tests/connection.py --webkit` with Playwright WebKit. The test reads the local site files and intercepts every demo request.
+
 ## How it works
 
 The browser takes a square crop, averages the RGB channels in 2,304 patches and sorts these colors and the gallery by brightness. Assigning 36 positions per portrait guarantees equal area. Eight passes swap non-neighboring tiles when the combined color and repetition objective improves. No upload or pretrained model is involved. In the display, 53% of the original restores detail. The lens reveals the actual underlying tile selection. This is computational photography and optimization. The only calibration inputs are historical competition photos and a synthetic gallery.
