@@ -184,7 +184,7 @@ function build(image,x,y,side,preset){
   original.fillStyle='#fff'
   original.fillRect(0,0,1152,1152)
   original.drawImage(image,x,y,side,side,0,0,1152,1152)
-  if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null}
+  releaseFile(order)
   sample=preset; plain=false; order=null; active=29*48+39
   plan=compose(source)
   for(const [i,el] of [...$('pets').children].entries())el.setAttribute('aria-pressed',String(i===sample))
@@ -354,6 +354,7 @@ async function send(action){
   const showing=dialog.open && displayedOrder===o
   o.retry=null
   if(action==='reverse'){
+    releaseFile(o)
     order=null
     if(showing)modal(t('Demo checkout','Simulasi'),t('Gift reversed','Sumbangan dibatalkan'),'<p>'+t('The demo balance for this receipt is RM0. Nothing was charged.','Baki simulasi untuk resit ini ialah RM0. Tiada caj dikenakan.')+'</p>')
   }else{
@@ -382,25 +383,117 @@ function checkout(){
   $('confirm').onclick=()=>send('give')
   displayedOrder=order;orderStatus(order)
 }
-let downloadURL
+// A fresh canvas is always released before the next attempt. The caller
+// owns the preview and keeps it for display, even after a failed export.
+export async function prepare({create, preview, current, timeout}) {
+  for (const size of [3072, 1536, 1152]) {
+    if (!current()) return null;
+    let canvas, timer;
+    try {
+      canvas = size === 1152 ? preview : create(size);
+      if (!current()) return null;
+      if (canvas.width !== size || canvas.height !== size) continue;
+
+      // Only the first completion counts. Wrapping the callback value
+      // also prevents a malformed thenable from blocking the deadline.
+      const {blob} = await new Promise(resolve => {
+        timer = setTimeout(() => resolve({}), timeout);
+        canvas.toBlob(value => resolve({blob:value}), 'image/jpeg', .96);
+      });
+      if (!current()) return null;
+      if (blob instanceof Blob && blob.type === 'image/jpeg' && blob.size > 0) {
+        return {blob, size};
+      }
+    } catch {
+      // A failed allocation or synchronous encoder error permits retry.
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      if (canvas && canvas !== preview) canvas.width = canvas.height = 1;
+    }
+  }
+  return null;
+}
+
+// Keep one URL per order. Closing the dialog should not re-render a large image.
+function releaseFile(o){
+  if(o?.file){URL.revokeObjectURL(o.file.url);o.file=null}
+}
+function exportStatus(o){
+  if(!dialog.open || displayedOrder!==o || order!==o)return
+  const box=$('exportBox'), file=o.file
+  const active=box.contains(document.activeElement)
+  box.replaceChildren()
+  const note=document.createElement('p')
+  if(o.encoding){
+    note.textContent=t('Preparing your portrait…','Menyediakan potret…')
+  }else if(!file){
+    note.textContent=t('Could not make a JPG. Close other tabs and try again here. Your demo gift is saved.','JPG gagal dijana. Tutup tab lain dan cuba lagi di sini. Sumbangan demo anda sudah disimpan.')
+  }else if(file.size<3072){
+    note.textContent=t('Full size unavailable. Save a smaller copy or retry with the same receipt.','Saiz penuh tidak tersedia. Simpan salinan kecil atau cuba lagi dengan resit yang sama.')
+  }
+  if(note.textContent)box.append(note)
+  if(file){
+    const link=document.createElement('a')
+    link.id='save';link.href=file.url;link.download='My-Rescue-Mosaic-'+file.size+'.jpg';link.className='download'
+    const label=file.size===3072?t('Save portrait','Simpan potret'):t('Save','Simpan')+' '+file.size.toLocaleString('en')+' px'
+    link.textContent=label+' · JPG ↓'
+    box.append(link)
+  }
+  if(!o.encoding && (!file || file.size<3072)){
+    const retry=document.createElement('button')
+    retry.type='button';retry.id='retryExport'
+    retry.textContent=t('Retry 3,072 px','Cuba lagi 3,072 px')
+    retry.onclick=()=>exportPortrait(o)
+    box.append(retry)
+  }
+  if(active){
+    box.tabIndex=-1
+    const focus=o.encoding?box:box.querySelector('a,button')
+    focus?.focus({preventScroll:true})
+  }
+}
+async function exportPortrait(o){
+  if(o.encoding || o!==order || !o.receipt || o.file?.size===3072)return
+  o.encoding=true
+  exportStatus(o)
+  const current=()=>o===order && !!o.receipt
+  function create(size){
+    const canvas=square(size)
+    try{
+      const ctx=canvas.getContext('2d')
+      if(!ctx || ctx.isContextLost?.())throw Error('Canvas unavailable')
+      draw(canvas,source,atlas,plan)
+      if(ctx.isContextLost?.())throw Error('Canvas lost')
+      return canvas
+    }catch(error){
+      canvas.width=canvas.height=1
+      throw error
+    }
+  }
+  try{
+    const ctx=art.getContext('2d')
+    const preview=ctx && !ctx.isContextLost?.()?art:null
+    const result=await prepare({create,preview,current,timeout:6000})
+    if(!current() || !result || result.size<=(o.file?.size||0))return
+    const url=URL.createObjectURL(result.blob)
+    releaseFile(o)
+    o.file={url,size:result.size}
+  }catch{
+    // URL creation can fail too. Keep any previous download available.
+  }finally{
+    o.encoding=false
+    o.attempted=true
+    exportStatus(o)
+  }
+}
 function receipt(o){
   const r=o.receipt
   modal(t('Demo receipt · RM0 charged','Resit demo · RM0 dicaj'),t('Made with care','Dengan kasih sayang'),
-    '<p>'+t('Your simulated gift would leave','Sumbangan simulasi ini memberi')+' <strong>'+money(r.net)+'</strong> '+t('for the shared care fund after the estimated fee.','kepada dana penjagaan selepas anggaran caj.')+'</p><div class="receipt">DEMO · '+r.id+'</div><p id="preparing">'+t('Preparing your portrait…','Menyediakan potret…')+'</p><button id="confirm" class="outline">'+t('Reverse demo gift','Batalkan sumbangan demo')+'</button><div id="warning" role="alert" class="error"></div><p class="note">'+t('Save before changing photos. The file is created on this device.','Simpan sebelum menukar foto. Fail dijana pada peranti ini.')+'</p>')
+    '<p>'+t('Your simulated gift would leave','Sumbangan simulasi ini memberi')+' <strong>'+money(r.net)+'</strong> '+t('for the shared care fund after the estimated fee.','kepada dana penjagaan selepas anggaran caj.')+'</p><div class="receipt">DEMO · '+r.id+'</div><div id="exportBox" role="status" aria-atomic="true"></div><button id="confirm" class="outline">'+t('Reverse demo gift','Batalkan sumbangan demo')+'</button><div id="warning" role="alert" class="error"></div><p class="note">'+t('Save before changing photos. The file is created on this device.','Simpan sebelum menukar foto. Fail dijana pada peranti ini.')+'</p>')
   $('confirm').onclick=()=>send('reverse')
   displayedOrder=o;orderStatus(o)
-  const target=$('preparing'), ready=square(3072)
-  draw(ready,source,atlas,plan)
-  ready.toBlob(blob=>{
-    if(!target.isConnected||o!==order)return
-    if(!blob){target.textContent=t('Unable to export. Close other tabs and retry.','Eksport gagal. Tutup tab lain dan cuba lagi.');return}
-    if(downloadURL)URL.revokeObjectURL(downloadURL)
-    downloadURL=URL.createObjectURL(blob)
-    const link=document.createElement('a')
-    link.id='save';link.href=downloadURL;link.download='My-Rescue-Mosaic-3072.jpg';link.className='download'
-    link.textContent=t('Save portrait','Simpan potret')+' · JPG ↓'
-    target.replaceWith(link)
-  },'image/jpeg',.96)
+  if(o.attempted || o.encoding)exportStatus(o)
+  else exportPortrait(o)
 }
 $('give').onclick=checkout
 $('about').onclick=()=>modal(t('How it works','Cara ia berfungsi'),t('From one to many','Dari satu ke banyak'),

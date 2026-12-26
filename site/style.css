@@ -185,3 +185,22 @@ dialog:has(#directory){width:min(530px,94vw)}
   #cropTip{font-size:12px}
   #content #apply{min-height:45px;font-size:16px;margin-top:11px}
 }
+
+/* Keep the checkout action within reach on compact screens. */
+#warning:empty{padding:0}
+#exportBox p{font-size:15px;line-height:1.4}
+#retryExport{min-height:44px;text-decoration:underline;color:var(--teal);width:100%}
+#exportBox:has(#retryExport)+#confirm{margin-top:3px}
+@media(max-width:410px),(max-height:660px){
+  dialog:has(#mini),dialog:has(#exportBox){padding:22px 18px}
+  #content:has(#mini) h2,#content:has(#exportBox) h2{font-size:28px;margin:11px 0 14px}
+  #content:has(#mini) p,#content:has(#exportBox) p{font-size:15px;line-height:1.36;margin:9px 0}
+  #content:has(#mini) .row{font-size:15px;margin:9px 0;gap:6px}
+  #mini~span{white-space:nowrap;font-size:13px}
+  #content:has(#mini) .total{font-size:17px;padding-top:10px}
+  #content:has(#mini) .options{margin:14px 0}
+  #mini{width:44px;height:44px}
+  #content:has(#mini) #confirm,#content:has(#exportBox) #confirm,#exportBox .download{margin-top:9px;min-height:46px;padding:12px 9px;font-size:16px}
+  #content:has(#exportBox) .receipt{padding:10px}
+  #content:has(#mini) .note,#content:has(#exportBox) .note{font-size:12px;line-height:1.4;margin-top:10px}
+}
