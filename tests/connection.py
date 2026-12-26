@@ -31,6 +31,8 @@ def check(browser, scenario):
             errors.append("unexpected network request")
             return route.abort()
         name = url[len(ORIGIN):] or "index.html"
+        if name == "brightness.mjs" and scenario == "missing brightness":
+            return route.abort()
         if name in hold:
             hold.remove(name)
             pending.append(route)
@@ -40,7 +42,7 @@ def check(browser, scenario):
             posts.append((name, body))
             pending.append(route)
         elif name in ("index.html", "style.css", "mark.svg", "studio.mjs", "render.mjs",
-                      "matcher.mjs", "atlas.mjs", "stories.mjs", SAMPLES, ATLAS,
+                      "matcher.mjs", "atlas.mjs", "stories.mjs", "brightness.mjs", SAMPLES, ATLAS,
                       "assets/sans.woff2", "assets/italic.woff2", "assets/roman.woff2"):
             route.fulfill(path=SITE/name, content_type="text/javascript" if name.endswith(".mjs") else None)
         else:
@@ -80,7 +82,32 @@ def check(browser, scenario):
         click("#closeModal")
         click("#give")
 
-    if scenario.endswith(("gallery", "samples")):
+    if scenario in ("compare layouts", "missing brightness"):
+        expect(find("#give")).to_be_enabled()
+        original = own_photo()
+        click("#model")
+        click("#showLayouts")
+        preview = find("#layoutPreview")
+        expect(preview).to_be_visible()
+        assert preview.evaluate("c=>c.toDataURL()") == original
+        counts = find(".repeatCounts").inner_text()
+        click('[data-layout="reversed"]')
+        assert preview.evaluate("c=>c.toDataURL()") != original
+        assert find(".repeatCounts").inner_text() == counts
+        if scenario == "compare layouts":
+            click('[data-layout="brightness"]')
+            assert find(".repeatCounts").inner_text() != counts
+        else:
+            expect(find('[data-layout="brightness"]')).to_be_hidden()
+        click('[data-layout="matched"]')
+        assert preview.evaluate("c=>c.toDataURL()") == original
+        click("#backToStudy")
+        expect(find("#showLayouts")).to_be_visible()
+        click("#closeModal")
+        assert find("#art").evaluate("c=>c.toDataURL()") == original
+        expect(find("#give")).to_be_enabled()
+        assert not posts
+    elif scenario.endswith(("gallery", "samples")):
         gallery = scenario.endswith("gallery")
         path = ATLAS if gallery else SAMPLES
         # Wait for the held request while letting the other, independent asset finish.
@@ -176,6 +203,7 @@ if __name__ == "__main__":
                    pw.webkit.launch(executable_path=args.webkit or None))
         print(browser.browser_type.name, browser.version, flush=True)
         for case in ("slow gallery", "missing gallery", "slow samples", "missing samples",
-                     "reopen", "disconnect", "rate limit", "switch portrait"):
+                     "reopen", "disconnect", "rate limit", "switch portrait",
+                     "compare layouts", "missing brightness"):
             check(browser, case)
         browser.close()

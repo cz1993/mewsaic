@@ -1,4 +1,5 @@
 import {square,load,compose,draw,magnify} from './render.mjs'
+import {palette} from './atlas.mjs'
 import {names,story} from './stories.mjs'
 const $=id=>document.getElementById(id)
 const art=$('art'), glass=$('glass'), source=square(1152), dialog=$('dialog')
@@ -269,6 +270,67 @@ $('model').onclick=()=>{
     row(t('Repeated side neighbors','Jiran sisi sama'),'15.6% → 0%')+
     row(t('This device · placement','Peranti ini · padanan'),plan?plan.ms.toFixed(1)+' ms':'—')+
     '<p class="note">'+t('Mean RGB error (RMSE) before blending. Diagonal repeats rose from 11% to 15%. Very light or dark photos can lose contrast. PetFinder.my Adoption Prediction photos used for validation only. Synthetic gallery. Equal space does not guarantee equal attention or donations.','Ralat warna purata (RMSE) sebelum lapisan. Ulangan pepenjuru meningkat daripada 11% kepada 15%. Foto terlalu terang atau gelap mungkin hilang kontras. Foto PetFinder.my untuk ujian sahaja. Galeri rekaan. Ruang sama tidak menjamin perhatian atau sumbangan sama.')+'</p>')
+  if(plan && atlas){
+    const button=document.createElement('button')
+    button.id='showLayouts'
+    button.className='outline'
+    button.textContent=t('Compare layouts on this photo →','Bandingkan susunan pada foto ini →')
+    button.onclick=showLayouts
+    $('dialogTitle').after(button)
+  }
+}
+
+// Optional control. The studio, exports and rotation test also work without this asset.
+const brightnessReady=import('./brightness.mjs').then(m=>m.place).catch(()=>null)
+function showLayouts(){
+  if(!plan || !atlas)return
+  const current=plan
+  const views={
+    matched:[current.ids,t('In 96 photos, swaps cut side repeats from 16.6% to zero. Diagonal repeats rose from 11.2% to 15.3%.','Dalam 96 foto, pertukaran jubin mengurangkan ulangan sisi daripada 16.6% kepada sifar. Ulangan pepenjuru meningkat daripada 11.2% kepada 15.3%.')],
+    reversed:[current.ids.slice().reverse(),t('The grid turns 180°. Each face stays upright and keeps the same neighbors.','Grid diputar 180°. Setiap wajah kekal tegak dengan jiran yang sama.')]
+  }
+  modal(t('Tile placement','Susunan jubin'),t('What changes?','Apa yang berubah?'),
+    '<p class="layoutIntro">'+t('The same photo stays on top at 53% opacity. Each of the 64 faces appears 36 times.','Foto yang sama kekal di atas pada kelegapan 53%. Setiap satu daripada 64 wajah muncul 36 kali.')+'</p>'+
+    '<canvas id="layoutPreview" width="1152" height="1152" role="img"></canvas>'+
+    '<div class="options" id="layouts" role="group" aria-label="'+t('Tile placement','Susunan jubin')+'">'+
+    '<button data-layout="matched">'+t('Matched','Padanan')+'</button>'+
+    '<button data-layout="reversed">'+t('Rotated','Putaran')+'</button>'+
+    '<button data-layout="brightness" hidden>'+t('Brightness','Kecerahan')+'</button></div>'+
+    '<div role="status" aria-atomic="true"><div class="repeatCounts">'+
+    '<span>'+t('Side repeats','Ulangan sisi')+' <strong id="sideCount"></strong></span>'+
+    '<span>'+t('Diagonal repeats','Ulangan pepenjuru')+' <strong id="diagCount"></strong></span></div>'+
+    '<p id="placementNote"></p></div>'+
+    '<div class="layoutLinks"><button id="backToStudy">← '+t('Photo test','Ujian foto')+'</button>'+
+    '<a target="_blank" rel="noopener noreferrer" href="https://github.com/cz1993/mewsaic/tree/main/study/ablation">'+t('96-photo study ↗','Kajian 96 foto ↗')+'</a></div>')
+  const preview=$('layoutPreview'),buttons=[...$('layouts').children]
+  function select(button){
+    const [ids,description]=views[button.dataset.layout]
+    // Copy the visible mosaic exactly, including the browser's choice of image resampling.
+    if(ids===current.ids && !plain)preview.getContext('2d').drawImage(art,0,0)
+    else draw(preview,source,atlas,{ids})
+    preview.setAttribute('aria-label',button.textContent+' · '+description)
+    for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+    let side=0, diagonal=0
+    for(let i=0;i<ids.length;i++){
+      const left=i%48>0,right=i%48<47
+      if(left && ids[i]===ids[i-1])side++
+      if(i<48)continue
+      if(ids[i]===ids[i-48])side++
+      if(left && ids[i]===ids[i-49])diagonal++
+      if(right && ids[i]===ids[i-47])diagonal++
+    }
+    $('sideCount').textContent=side+' / 4,512'
+    $('diagCount').textContent=diagonal+' / 4,418'
+    $('placementNote').textContent=description
+  }
+  for(const b of buttons)b.onclick=()=>select(b)
+  $('backToStudy').onclick=()=>$('model').click()
+  select(buttons[0])
+  brightnessReady.then(place=>{
+    if(!place || !preview.isConnected || plan!==current)return
+    views.brightness=[place(current.rgb,palette),t('Brightness sorting scored slightly higher on light and dark detail in all 96 photos. Side repeats averaged 16.6%.','Susunan mengikut kecerahan mendapat skor lebih tinggi untuk butiran cerah dan gelap dalam kesemua 96 foto. Purata ulangan sisi ialah 16.6%.')]
+    buttons[2].hidden=false
+  })
 }
 // The gallery is essential. The separate sample sheet must never replace an owner's crop.
 function galleryStatus(){
@@ -303,4 +365,8 @@ async function init(){
   galleryStatus()
 }
 $('retry').onclick=init
-init()
+function openStudyLink(){
+  if(location.hash==='#placement' && !dialog.open && plan)showLayouts()
+}
+window.addEventListener('hashchange',openStudyLink)
+init().then(openStudyLink)

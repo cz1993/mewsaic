@@ -101,3 +101,19 @@ input[type=range]{width:100%;accent-color:var(--teal)}
 @media(max-width:700px){.logo{font-size:22px;gap:7px}.logo img{width:30px;height:30px}header nav{font-size:12px;gap:10px}}
 @media(max-width:550px){.logo{font-size:clamp(17px,5.2vw,23px);letter-spacing:-.05em}.logo img{width:26px;height:26px}#about{display:none}nav{gap:9px}#language{padding:6px 8px}#kicker{letter-spacing:.06em}}
 @media(max-width:370px){header.wrap{height:auto;min-height:68px;flex-wrap:wrap;gap:5px;padding:10px 0}header nav{font-size:11px;gap:6px}.logo{font-size:16px;gap:5px}.logo img{width:23px;height:23px}}
+
+/* Compare the same crop at the same opacity without altering the saved portrait. */
+#content #showLayouts{margin:0 0 4px;min-height:44px;padding:11px 12px;font-size:15px;color:var(--teal)}
+.layoutIntro,#placementNote{font-size:15px;line-height:1.38}
+#layoutPreview{display:block;width:min(100%,37dvh);height:auto;border-radius:15px;margin:16px auto}
+#placementNote{min-height:4.14em}
+@media(max-width:480px){#placementNote{min-height:5.52em}}
+#layouts{gap:6px;margin:14px 0}
+#layouts button{padding:8px 3px;min-height:44px;font-size:14px}
+#layouts button[hidden]{display:none}
+.repeatCounts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;line-height:1.45;color:var(--muted)}
+.repeatCounts span{padding:9px 12px;background:#f0eee5;border-radius:12px}
+.repeatCounts strong{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.layoutLinks{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650;color:var(--teal)}
+.layoutLinks>*{padding-block:10px}
+@media(max-width:370px){#layouts button{font-size:12px}.repeatCounts span{padding:8px}.repeatCounts strong{font-size:14px}}
