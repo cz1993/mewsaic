@@ -82,7 +82,31 @@ def check(browser, scenario):
         click("#closeModal")
         click("#give")
 
-    if scenario in ("compare layouts", "missing brightness"):
+    if scenario == "directory":
+        expect(find("#give")).to_be_enabled()
+        portrait = find("#art").evaluate("c=>c.toDataURL()")
+        click("#compare")
+        expect(find("#originalCrop")).to_be_visible()
+        click("#meet")
+        expect(find("#roster button")).to_have_count(64)
+        click('[data-kind="dog"]')
+        expect(find("#roster button")).to_have_count(32)
+        find("#petQuery").fill("salji")
+        expect(find("#noMatches")).to_be_visible()
+        click('[data-kind="cat"]')
+        expect(find("#roster button")).to_have_count(1)
+        click('[data-profile="56"]')
+        expect(find("#dialogTitle")).to_have_text("Salji")
+        expect(find("#petMap")).to_be_visible()
+        click("#allPets")
+        expect(find("#petQuery")).to_have_value("salji")
+        expect(find('[data-profile="56"]')).to_be_focused()
+        click("#closeModal")
+        click("#compare")
+        expect(find("#originalCrop")).to_be_hidden()
+        assert portrait == find("#art").evaluate("c=>c.toDataURL()")
+        assert not posts
+    elif scenario in ("compare layouts", "missing brightness"):
         expect(find("#give")).to_be_enabled()
         original = own_photo()
         click("#model")
@@ -204,6 +228,6 @@ if __name__ == "__main__":
         print(browser.browser_type.name, browser.version, flush=True)
         for case in ("slow gallery", "missing gallery", "slow samples", "missing samples",
                      "reopen", "disconnect", "rate limit", "switch portrait",
-                     "compare layouts", "missing brightness"):
+                     "compare layouts", "missing brightness", "directory"):
             check(browser, case)
         browser.close()

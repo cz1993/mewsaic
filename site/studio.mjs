@@ -1,9 +1,14 @@
 import {square,load,compose,draw,magnify} from './render.mjs'
 import {palette} from './atlas.mjs'
-import {names,story} from './stories.mjs'
+import {names,story,order as directoryOrder} from './stories.mjs'
 const $=id=>document.getElementById(id)
 const art=$('art'), glass=$('glass'), source=square(1152), dialog=$('dialog')
 const original=source.getContext('2d',{willReadFrequently:true})
+// Reuse the existing crop canvas for comparison so a toggle never resamples the artwork.
+source.id='originalCrop'
+source.hidden=true
+source.setAttribute('aria-hidden','true')
+art.after(source)
 const photoNames=['Biscuit','Pip','Teddy','Kiki']
 let bm=false, plan, sample=0, atlas, samples, active=29*48+39, plain=false, order=null
 let loading=false, displayedOrder=null
@@ -61,8 +66,7 @@ function updateCaption(){
 }
 function preview(){
   if(!plan)return
-  if(plain)art.getContext('2d').drawImage(source,0,0)
-  else draw(art,source,atlas,plan)
+  source.hidden=!plain
   glass.hidden=plain
   art.style.cursor=plain?'pointer':'crosshair'
   updateCaption()
@@ -93,11 +97,85 @@ art.onkeydown=e=>{
   }
 }
 $('compare').onclick=()=>{plain=!plain;preview()}
-$('meet').onclick=()=>{if(plan)meet(plan.ids[active])}
-function meet(id){
-  modal(t('Rescue story','Kisah si comel')+' · '+(id+1)+'/64',names[id],
-    '<div class="story" style="background-position:'+id%8/7*100+'% '+Math.floor(id/8)/7*100+'%"></div><p>'+story(id,bm)+'</p><p class="note">'+t('A fictional profile. Each pet has 36 tiles. Gifts go to the shared care fund, so the most popular faces never take a larger share.','Profil rekaan. Setiap haiwan mendapat 36 jubin. Sumbangan disalurkan kepada dana penjagaan bersama tanpa mengira populariti.')+'</p><button class="outline" id="next">'+t('Meet another pet','Seterusnya')+' →</button><button class="primary" id="storyGift">'+(order?.receipt?t('Save portrait','Simpan potret'):giftLabel())+'</button>')
-  $('next').onclick=()=>meet((id+1)%64)
+// Pick one starting position per page. No persistent ID or history of visited pets.
+const phase=crypto.getRandomValues(new Uint8Array(1))[0]%64
+const roster=directoryOrder(phase)
+const species=id=>id%2?t('Dog','Anjing'):t('Cat','Kucing')
+const facePosition=id=>id%8/7*100+'% '+Math.floor(id/8)/7*100+'%'
+$('meet').onclick=()=>{if(plan)browse()}
+function browse(state={kind:'all',term:'',scroll:0},focusId){
+  const prompt=t('Find by name','Cari nama')
+  modal(t('Fictional gallery','Galeri rekaan'),t('Meet the pets','Kenali mereka'),
+    '<div id="directory"><p>'+t('Choose a face to read their story and find their 36 tiles in your portrait.','Pilih wajah untuk membaca kisahnya dan mencari 36 jubinnya dalam potret anda.')+'</p>'+
+    '<div id="petFilters" role="group" aria-label="'+t('Filter pets','Tapis haiwan')+'">'+
+    '<button data-kind="all">'+t('All','Semua')+'</button><button data-kind="cat">'+t('Cats','Kucing')+'</button><button data-kind="dog">'+t('Dogs','Anjing')+'</button></div>'+
+    '<div class="nameSearch"><input type="search" id="petQuery" autocomplete="off" spellcheck="false" maxlength="40" aria-label="'+prompt+'" placeholder="'+prompt+'">'+
+    '<span id="resultCount" role="status"></span></div>'+
+    '<div id="roster" role="group" aria-label="'+t('Rescue profiles','Profil haiwan')+'"></div>'+
+    '<p id="noMatches" hidden>'+t('No matches. Try a different name or filter.','Tiada padanan. Cuba nama atau pilihan lain.')+'</p></div>')
+  const query=$('petQuery'),list=$('roster'),buttons=[...$('petFilters').children]
+  query.value=state.term
+  function filter(){
+    state.term=query.value
+    const key=state.term.trim().toLowerCase()
+    const pets=roster.filter(i=>(state.kind==='all'||(i%2?'dog':'cat')===state.kind)&&names[i].toLowerCase().includes(key))
+    for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.kind===state.kind))
+    $('resultCount').textContent=pets.length+t(' of 64',' / 64')
+    $('noMatches').hidden=pets.length!==0
+    list.replaceChildren()
+    for(const id of pets){
+      const el=document.createElement('button')
+      el.dataset.profile=id
+      el.setAttribute('aria-label',names[id]+', '+species(id))
+      const thumb=document.createElement('span')
+      thumb.style.backgroundPosition=facePosition(id)
+      el.append(thumb,names[id])
+      el.onclick=()=>{
+        state.scroll=list.scrollTop
+        meet(id,state,pets)
+      }
+      list.append(el)
+    }
+    list.scrollTop=0
+  }
+  for(const b of buttons)b.onclick=()=>{state.kind=b.dataset.kind;filter()}
+  query.oninput=filter
+  filter()
+  if(focusId!=null){
+    list.scrollTop=state.scroll
+    const target=list.querySelector('[data-profile="'+focusId+'"]')
+    if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
+  }
+}
+
+// Mark actual tile centers on a separate canvas. Never paint on the saved portrait.
+function showTiles(id){
+  const map=$('petMap'),ctx=map.getContext('2d'),k=map.width/48
+  ctx.drawImage(art,0,0,map.width,map.height)
+  ctx.fillStyle='rgba(5,29,28,.55)'
+  ctx.fillRect(0,0,map.width,map.height)
+  ctx.fillStyle='#ff8953';ctx.strokeStyle='#fffaf0';ctx.lineWidth=2.5
+  plan.ids.forEach((pet,i)=>{
+    if(pet!==id)return
+    ctx.beginPath()
+    ctx.arc((i%48+.5)*k,(Math.floor(i/48)+.5)*k,k*.39,0,2*Math.PI)
+    ctx.fill();ctx.stroke()
+  })
+}
+function meet(id,state,pets=roster){
+  const position=pets.indexOf(id)
+  modal(t('Fictional story','Kisah rekaan')+' · '+species(id),names[id],
+    '<div class="petPair"><div class="story" role="img" aria-label="'+names[id]+'" style="background-position:'+facePosition(id)+'"></div>'+
+    '<canvas id="petMap" role="img" aria-label="'+t('36 tiles in your mosaic for ','36 jubin dalam mozek anda untuk ')+names[id]+'" width="576" height="576"></canvas></div>'+
+    '<div class="mapCaption">'+t('The dots show all 36 places you can find ','Titik menandakan kesemua 36 jubin untuk ')+names[id]+'.</div>'+
+    '<p id="petStory"></p><p class="note">'+t('Gifts go to the shared care fund. Every pet gets the same space, regardless of popularity.','Sumbangan masuk ke dana penjagaan bersama. Setiap haiwan mendapat ruang yang sama tanpa mengira populariti.')+'</p>'+
+    '<div class="petLinks"><button id="allPets">← '+(state?t('Back to results','Kembali ke senarai'):t('Meet the pets','Kenali mereka'))+'</button>'+
+    (pets.length>1?'<button id="next">'+t('Next pet','Seterusnya')+' →</button>':'')+'</div>'+
+    '<button class="primary" id="storyGift">'+(order?.receipt?t('Save portrait','Simpan potret'):giftLabel())+'</button>')
+  $('petStory').textContent=story(id,bm)
+  showTiles(id)
+  $('allPets').onclick=()=>browse(state,id)
+  if($('next'))$('next').onclick=()=>meet(pets[(position+1)%pets.length],state,pets)
   $('storyGift').onclick=checkout
 }
 function build(image,x,y,side,preset){
@@ -112,6 +190,7 @@ function build(image,x,y,side,preset){
   art.tabIndex=0
   art.setAttribute('aria-disabled','false')
   $('error').hidden=true
+  draw(art,source,atlas,plan)
   preview();localize()
 }
 function useSample(i){
@@ -306,7 +385,7 @@ function showLayouts(){
   function select(button){
     const [ids,description]=views[button.dataset.layout]
     // Copy the visible mosaic exactly, including the browser's choice of image resampling.
-    if(ids===current.ids && !plain)preview.getContext('2d').drawImage(art,0,0)
+    if(ids===current.ids)preview.getContext('2d').drawImage(art,0,0)
     else draw(preview,source,atlas,{ids})
     preview.setAttribute('aria-label',button.textContent+' · '+description)
     for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
@@ -365,8 +444,11 @@ async function init(){
   galleryStatus()
 }
 $('retry').onclick=init
-function openStudyLink(){
-  if(location.hash==='#placement' && !dialog.open && plan)showLayouts()
+function openStudioLink(){
+  if(!dialog.open && plan){
+    if(location.hash==='#placement')showLayouts()
+    if(location.hash==='#stories')browse()
+  }
 }
-window.addEventListener('hashchange',openStudyLink)
-init().then(openStudyLink)
+window.addEventListener('hashchange',openStudioLink)
+init().then(openStudioLink)

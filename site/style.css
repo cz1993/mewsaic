@@ -46,6 +46,7 @@ p{font-size:17px;line-height:1.55;color:#485d56}
 #frame{padding:13px 13px 0;background:#fffefa;border-radius:24px;box-shadow:0 18px 45px #3b332018,0 2px 7px #3b332011;border:1px solid #e5e1d7}
 #board{position:relative;aspect-ratio:1;touch-action:pan-y}
 #art{width:100%;display:block;border-radius:14px;cursor:crosshair}
+#originalCrop{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;pointer-events:none}
 #glass{position:absolute;pointer-events:none;border:5px solid #fffdf7;box-shadow:0 4px 24px #281f2045;width:32%;aspect-ratio:1;border-radius:50%;left:80%;top:73%;transform:translate(-50%,-50%)}
 #glass[hidden]{display:none}
 .toolbar{height:58px;padding-inline:10px}
@@ -117,3 +118,46 @@ input[type=range]{width:100%;accent-color:var(--teal)}
 .layoutLinks{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650;color:var(--teal)}
 .layoutLinks>*{padding-block:10px}
 @media(max-width:370px){#layouts button{font-size:12px}.repeatCounts span{padding:8px}.repeatCounts strong{font-size:14px}}
+
+/* The directory and pet stories use the same gallery as the mosaic. */
+dialog:has(#directory){width:min(530px,94vw)}
+#directory p{line-height:1.4;font-size:15px}
+#petFilters,.nameSearch,.petLinks{display:flex;align-items:center;gap:8px}
+#petFilters{margin-block:16px 10px}
+#petFilters button{border-radius:22px;min-height:42px;flex:1;border:1px solid #b1bbaf;font-size:15px}
+#petFilters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.nameSearch{background:white;border-radius:12px;border:1px solid #b1bbaf;padding-right:13px;margin-bottom:12px}
+#petQuery{flex:1;min-width:0;border:none;border-radius:12px;background:none;padding:11px 13px;color:var(--ink);font-size:16px}
+#petQuery::placeholder{color:var(--muted)}
+#resultCount,.mapCaption{font-size:13px;color:var(--muted)}
+#roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 11px;overflow:auto;overscroll-behavior:contain;padding:6px;scroll-padding:6px;scrollbar-color:#a4b5aa transparent}
+#roster button{display:flex;flex-direction:column;gap:5px;min-width:0;border-radius:14px;font-size:14px}
+#roster span,.petPair .story{display:block;aspect-ratio:1;width:100%;height:auto;border-radius:15%;background-image:url(assets/rescues.jpg);background-size:800% 800%;margin:0}
+#roster button:hover span{outline:3px solid var(--warm);outline-offset:1px}
+#noMatches{padding:12px;text-align:center}
+.petPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#petMap{width:100%;height:auto;display:block}
+.mapCaption{margin:10px 0 18px}
+.mapCaption::before{display:inline-block;content:"";width:9px;height:9px;border-radius:50%;background:var(--warm);margin-right:6px}
+#petStory{font-size:19px;font-weight:550;line-height:1.45;color:var(--ink)}
+.petLinks{justify-content:space-between;margin-top:9px}
+.petLinks button{min-height:44px;font-size:15px;color:var(--teal)}
+#content #storyGift{margin-top:6px}
+@media(max-width:410px){
+  #roster{gap:13px 9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #roster button{font-size:13px}
+  #petStory{font-size:17px}
+  .petLinks button{font-size:13px}
+}
+@media(max-height:630px){
+  dialog:has(#directory){padding-block:18px}
+  #directory p{font-size:13px;margin-block:6px}
+  #petFilters{margin-top:10px}
+}
+/* Every corner is a possible tile. The white frame keeps all 2,304 positions visible. */
+#petMap{border:5px solid white;border-radius:5px;box-shadow:0 0 0 1px var(--line)}
+#directory{--listHeight:min(45dvh,378px)}
+#roster,#noMatches{height:var(--listHeight);align-content:start}
+#roster:empty{display:none}
+#directory #noMatches{padding-top:32px;margin:0}
+@media(max-height:630px){#directory{--listHeight:max(175px,calc(90dvh - 310px))}}
