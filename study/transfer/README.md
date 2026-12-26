@@ -4,6 +4,8 @@
 
 For a shelter deciding whether to offer a mosaic, the practical test is to [preview the actual gallery](https://mewsaic-studio.ci-zhu.workers.dev/shelter/) with permission and inspect it both as a whole portrait and up close. The colorful sample gallery gives an optimistic impression of how closely light and dark details may match. The shelter tool uses its own variable-size matcher. This study tests the two fixed-size Studio layouts.
 
+**Next test.** [Compare four ways to blend the photos](../texture/). Using the same gallery inventories on 24 new subjects, we tested both portrait structure and how well the weakest individual profile survived.
+
 ## Light and dark detail
 
 | Gallery | Profiles | Luma spread | Studio SSIM | Four faces SSIM | Paired difference [95% interval] | Improved |

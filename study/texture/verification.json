@@ -1,0 +1,10 @@
+{
+  "webkit": "27.2",
+  "subjects": 2,
+  "galleries": 4,
+  "tiles": 18432,
+  "correct": 18428,
+  "shuffled_correct": 268,
+  "recovery": 0.9997829861111112,
+  "shuffled_recovery": 0.014539930555555556
+}

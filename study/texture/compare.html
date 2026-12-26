@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two views of a mosaic · My Rescue Mosaic</title>
+<style>
+@font-face{font-family:DM;src:url(../../site/assets/sans.woff2);font-weight:100 1000}
+@font-face{font-family:Fraunces;src:url(../../site/assets/roman.woff2);font-weight:600}
+*{box-sizing:border-box}
+body{margin:0;background:#fbf7ee;color:#183937;font:17px/1.45 DM,system-ui,sans-serif}
+main{max-width:1090px;margin:auto;padding:34px 34px 28px}
+header,nav,.choices,footer,.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #becbc0;padding-bottom:20px}
+small{color:#236857;letter-spacing:.15em;font-weight:800;font-size:13px}
+h1,h2,p{margin:0}
+h1{font:600 38px/1.15 Fraunces,serif;margin:5px 0 3px;letter-spacing:-.03em}
+h2{font-size:19px}
+nav{justify-content:flex-start;gap:6px}
+button,select{color:inherit;font:650 16px DM,sans-serif;border:1px solid #a7bab0;background:transparent;border-radius:13px;min-height:44px;padding:8px 15px;cursor:pointer}
+nav button{border-radius:40px}
+button[aria-pressed=true]{background:#183937;color:#fff}
+button:focus-visible,canvas:focus-visible,select:focus-visible{outline:3px solid #e76629;outline-offset:3px}
+.intro{margin:20px 0 16px;color:#39584f}
+.intro p{max-width:720px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+article{min-width:0}
+label{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-weight:700}
+label span{background:#e3e8dc;border-radius:50%;display:grid;place-items:center;width:34px;height:34px}
+select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;font-weight:650;background:#fffdf7;padding-right:29px}
+label{position:relative}
+label::after{content:'';position:absolute;right:13px;bottom:19px;width:8px;height:8px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0;pointer-events:none}
+canvas{display:block;width:100%;background:#ecece1;border-radius:14px;height:auto}
+.overview{cursor:crosshair;touch-action:manipulation}
+.detail{margin:10px 0 0}
+footer{margin-top:20px;border-top:1px solid #cbd6ca;padding-top:18px;align-items:flex-start}
+footer p{font-size:15px;max-width:670px;color:#466059}
+#status{font-weight:700;font-size:14px;color:#196452}
+[aria-busy=true] canvas{opacity:.7}
+@media(max-width:730px){
+ main{padding:20px 14px}body{font-size:15px}header{padding-bottom:15px}h1{font-size:31px}
+ #pair{gap:10px}label{flex-direction:column;align-items:stretch;gap:7px;margin-bottom:8px}
+ label span{font-size:15px;width:28px;height:28px}button,select{font-size:14px;padding:7px}select{width:100%;padding-right:25px}
+ canvas{border-radius:8px}nav{gap:5px}.intro{gap:9px;margin:14px 0}
+}
+</style>
+<main>
+<header>
+<div><small>MY RESCUE MOSAIC · JPEG STUDY</small><h1>One portrait, two views</h1></div>
+<nav aria-label="Fictional pet"></nav>
+</header>
+<div class="intro">
+<p>Compare the portrait from a distance, then tap either picture to see the same 6&nbsp;×&nbsp;6 area in both close-ups. You can also use the arrow keys.</p>
+<button id="center">Center close-ups</button>
+</div>
+<section id="pair" aria-label="JPEG comparisons" aria-busy="true"></section>
+<footer><p>Each view uses the same 2,304 tile positions and 64 fictional rescue profiles. These are local examples of full-size JPEG exports. They do not change the studio download. No choices or images are sent anywhere.</p>
+<p id="status" role="status">Preparing images…</p></footer>
+</main>
+<script type="module">
+import {load, square, compose, draw} from '../../site/render.mjs'
+import {render as detail} from './detail.mjs'
+import {render as adaptive} from './adaptive.mjs'
+const el = id => document.getElementById(id)
+const pair = el('pair'), nav = document.querySelector('nav')
+const recipes = {shipped:'Studio 53%', stronger:'Photo 65%', detail:'Detail', adaptive:'Adaptive'}
+const pets = ['Biscuit', 'Pip', 'Teddy', 'Kiki']
+const panels = []
+let selected=0, left=21, topRow=21, generation=0, samples, atlas, source, plan
+function paint() {
+  for (const panel of panels) {
+    if (!panel.image) continue
+    const {image, overview, detail} = panel
+    const c = overview.getContext('2d')
+    c.imageSmoothingQuality = 'high'
+    c.drawImage(image,0,0,960,960)
+    c.lineWidth = 8
+    c.strokeStyle = '#142b27'
+    c.strokeRect(left*20+4,topRow*20+4,112,112)
+    c.strokeStyle = '#fff6cd'
+    c.lineWidth = 4
+    c.strokeRect(left*20+4,topRow*20+4,112,112)
+    detail.getContext('2d').drawImage(image,left*64,topRow*64,384,384,0,0,384,384)
+    detail.setAttribute('aria-label', 'Close-up, columns '+(left+1)+'–'+(left+6)+', rows '+(topRow+1)+'–'+(topRow+6))
+  }
+}
+function move(x,y) {
+  left=Math.max(0,Math.min(42,x))
+  topRow=Math.max(0,Math.min(42,y))
+  paint()
+}
+function fail() {
+  pair.setAttribute('aria-busy','false')
+  el('status').textContent='Could not prepare the example. Please reload the page.'
+}
+async function update() {
+  const run=++generation
+  pair.setAttribute('aria-busy','true')
+  el('status').textContent='Preparing '+pets[selected]+'…'
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  for (const panel of panels) {
+    if (run!==generation) return
+    const recipe=panel.select.value
+    const key=selected+'-'+recipe
+    if (key===panel.key) continue
+    const canvas=square(3072)
+    if (recipe==='shipped' || recipe==='stronger') draw(canvas,source,atlas,plan,recipe==='shipped' ? .53 : .65)
+    else (recipe==='detail'?detail:adaptive)(canvas,source,atlas,plan,draw)
+    const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.96))
+    canvas.width=canvas.height=1
+    if (run!==generation) return
+    if (!blob) throw Error('No export')
+    const url=URL.createObjectURL(blob)
+    let image
+    try { image=await load(url) }
+    finally { URL.revokeObjectURL(url) }
+    if (run!==generation) return
+    panel.image=image
+    panel.key=key
+    panel.overview.setAttribute('aria-label',pets[selected]+', '+recipes[recipe]+'. Use arrows to move the close-up.')
+  }
+  paint()
+  pair.setAttribute('aria-busy','false')
+  el('status').textContent=pets[selected]+' · 3,072 × 3,072 JPEG'
+}
+function choose(i) {
+  selected=i
+  left=topRow=21
+  for (const b of nav.children) b.setAttribute('aria-pressed',String(b===nav.children[i]))
+  const k=samples.width/2
+  source=square(1152)
+  const c=source.getContext('2d')
+  c.fillStyle='#fff'
+  c.fillRect(0,0,1152,1152)
+  c.drawImage(samples,i%2*k+2,Math.floor(i/2)*k+2,k-4,k-4,0,0,1152,1152)
+  plan=compose(source)
+  update().catch(fail)
+}
+for (const [i,initial] of ['shipped','adaptive'].entries()) {
+  const section=document.createElement('article'), label=document.createElement('label')
+  const select=document.createElement('select'), mark=document.createElement('span')
+  mark.textContent=i?'B':'A'
+  for (const [value,text] of Object.entries(recipes)) select.add(new Option(text,value))
+  select.value=initial
+  select.disabled=true
+  select.onchange=()=>update().catch(fail)
+  label.append(mark,select)
+  const overview=square(960), closeup=square(384)
+  overview.className='overview'
+  overview.tabIndex=0
+  closeup.className='detail'
+  overview.onclick=e=>{
+    const box=overview.getBoundingClientRect()
+    move(Math.floor(48*(e.clientX-box.left)/box.width)-3,Math.floor(48*(e.clientY-box.top)/box.height)-3)
+  }
+  overview.onkeydown=e=>{
+    const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
+    if (!(e.key in keys)) return
+    e.preventDefault()
+    const [x,y]=keys[e.key]
+    move(left+x,topRow+y)
+  }
+  panels.push({select,overview,detail:closeup})
+  section.append(label,overview,closeup)
+  pair.append(section)
+}
+el('center').onclick=()=>move(21,21)
+try {
+  ;[atlas,samples]=await Promise.all([load('../../site/assets/rescues.jpg'),load('../../site/assets/samples.jpg')])
+  for (const [i,name] of pets.entries()) {
+    const b=document.createElement('button')
+    b.textContent=name
+    b.onclick=()=>choose(i)
+    nav.append(b)
+  }
+  for (const panel of panels) panel.select.disabled=false
+  choose(0)
+} catch { fail() }
+</script>
+</html>
