@@ -8,6 +8,8 @@ At a distance the mosaics look similar. Move closer. In the left column, the sam
 
 [See Pip the cat at the same scale](Pip.jpg) · [View aggregate results and paired intervals](results.json) · [Read the earlier placement study](../ablation/)
 
+**When the gallery changes.** In a [follow-up with historical rescue photos](../transfer/), the no-repeat rule held, but the original portrait came through less clearly than with the synthetic gallery. The advantage of changing the layout was small.
+
 ## What changed in the downloaded image?
 
 We used 96 new photos from 96 rescuer accounts, half dogs and half cats. For each photo, we exported all three layouts through the same full-size JPEG renderer. The studio layout repeated a profile in **59,846 of 212,064** overlapping 2 × 2 blocks. Both alternatives brought that count to **zero**. No layout repeated a profile across a shared edge on this panel.
