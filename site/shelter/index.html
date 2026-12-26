@@ -36,19 +36,40 @@
 <section id="funding">
 <div class="eyebrow"><span></span><b data-ms="Simulasi bulanan · 1,000 pelawat">Monthly scenario · 1,000 visitors</b></div>
 <h2 data-ms="Adakah dana akan bertambah?">Would your shelter raise more?</h2>
-<p data-ms="Bandingkan dengan kutipan biasa. Jika penderma memilih potret dan menggantikan sumbangan biasa, dana mungkin berkurang.">Compare the offer with ordinary giving. If a supporter chooses a portrait in place of a larger gift, the shelter could receive less.</p>
+<p data-ms="Cuba beberapa purata bulanan. Sebahagian penderma mungkin beralih kepada potret, manakala yang lain mungkin terus tidak menderma. Tiada kadar sebenar yang diukur.">Try different monthly averages. Some donors might switch to a portrait. Others might leave without giving. All rates here are hypothetical.</p>
 <div class="fund-grid"><div class="controls">
-<div class="switches"><button data-set="new" data-ms="Semua baharu">All new gifts</button><button data-set="shift" data-ms="Empat bertukar">Four switch</button><button data-set="cost" data-ms="Bayaran balik + upah">Refund + labor</button></div>
+<button class="jump" id="jump" type="button" aria-controls="outcome"><span><small data-ms="Purata perubahan">Avg. change</small><strong id="compactNet"></strong></span><span><small data-ms="Risiko rugi">Chance of loss</small><strong id="compactLoss"></strong></span><span aria-hidden="true">↓</span></button>
+<div class="switches">
+<button data-set="new" data-ms="Semua baharu">All new gifts</button>
+<button data-set="low" data-ms="Dua sumbangan">Two gifts</button>
+<button data-set="shift" data-ms="Empat bertukar">Four switch</button>
+<button data-set="skip" data-ms="Empat tarik diri">Four walk away</button>
+<button data-set="cost" data-ms="Bayaran balik + upah">Refund + labor</button>
+</div>
 <label for="gifts"><span data-ms="Sumbangan potret RM15">RM15 portrait gifts</span><output id="ng"></output></label><input type="range" id="gifts" min="0" max="50" value="10">
 <label for="prior"><span data-ms="Amaun sumbangan biasa">Ordinary gift size</span><select id="prior"><option value="1500">RM15</option><option value="3000" selected>RM30</option><option value="6000">RM60</option></select></label>
-<label for="lost"><span data-ms="Sumbangan biasa diganti">Ordinary gifts replaced</span><output id="nl"></output></label><input type="range" id="lost" min="0" max="10" value="0">
+<label for="lost"><span data-ms="Penderma beralih kepada potret">Donors switching to portraits</span><output id="nl"></output></label><input type="range" id="lost" min="0" max="10" value="0">
+<label for="skipped"><span data-ms="Penderma yang terus tidak menderma">Donors leaving without giving</span><output id="nd"></output></label><input type="range" id="skipped" min="0" max="50" value="0" aria-describedby="skipHelp">
+<p class="hint" id="skipHelp" data-ms="Mereka akan menderma jika tiada tawaran potret.">These visitors would otherwise have made an ordinary gift.</p>
 <label for="refunds"><span data-ms="Bayaran balik penuh">Full refunds</span><output id="nr"></output></label><input type="range" id="refunds" min="0" max="10" value="0">
 <label for="labor"><span data-ms="Kos pekerja tambahan">Extra staff cost</span><output id="nw"></output></label><input id="labor" type="range" min="0" max="250" step="5" value="0">
 </div>
-<div class="balance" aria-live="polite">
-<b data-ms="Perubahan dana setiap bulan">Change in monthly funds</b>
-<output id="net"></output><p id="next"></p><div id="lines"></div>
+<div class="balance" id="outcome" aria-live="polite" tabindex="-1">
+<b data-ms="Purata perubahan dana bulanan">Average change in monthly funds</b>
+<output id="net"></output><p id="next"></p>
+<div class="risk">
+<div><b data-ms="Risiko dana berkurang">Chance of raising less</b><output id="chance"></output></div>
+<div class="meter" aria-hidden="true"><span id="bar"></span></div>
+<p data-ms="Berbanding sumbangan biasa selepas kos, jika kadar ini kekal.">Compared with ordinary giving after costs, if these rates hold.</p>
+</div>
+<div id="lines"></div>
 </div></div>
+<details id="assumptions">
+<summary data-ms="Bagaimana risiko ini dikira?">How is the chance of a loss calculated?</summary>
+<p data-ms="Setiap bulan ada 1,000 pelawat yang membuat keputusan secara bebas. Gelangsar menunjukkan purata bulanan. Bilangan sebenar boleh berubah. Contohnya, jika setiap pelawat mempunyai peluang 0.2% untuk memberi RM15, puratanya dua sumbangan. Namun, kira-kira 41% bulan akan menerima kurang daripada dua sumbangan.">Each month has 1,000 independent visitors. The sliders set average counts. Actual counts vary. For example, if each visitor has a 0.2% chance of giving RM15, the average is two gifts, yet about 41% of months have fewer than two.</p>
+<p data-ms="Penderma yang beralih memberi untuk potret dan melepaskan sumbangan biasa. Yang menarik diri tidak memberi langsung. Bagi penderma potret, bayaran balik dianggap bebas daripada keputusan beralih. Bulan yang pulang modal tidak dikira sebagai kerugian. Model ini tidak mengambil kira perubahan kadar, kempen bermusim atau penderma berulang.">A donor who switches makes a portrait gift instead of an ordinary gift. A donor who walks away gives nothing. Among portrait donors, the model treats refunds and switching as independent. Breaking even counts as covering costs. The model leaves out changes in rates, seasonal campaigns and repeat visitors.</p>
+<a class="method" href="https://github.com/cz1993/mewsaic/blob/main/study/monthly-risk.md" target="_blank" rel="noopener noreferrer" data-ms="Lihat kaedah dan ujian di GitHub ↗">Read the method and tests on GitHub ↗</a>
+</details>
 <div class="notes"><p data-ms="Contoh sahaja. Anggaran caj kad domestik ialah 3% + RM1 dan caj tidak dikembalikan. Rizab operasi RM25. Pemprosesan pada peranti dan pengehosan dalam had percuma. Cukai dan pertikaian tidak termasuk.">Illustration only. Assumes a 3% + RM1 domestic card fee retained on refunds and a RM25 operating reserve. Local processing and hosting within free limits cost RM0. Excludes tax and disputes.</p>
 <p data-ms="Kekalkan pilihan sumbangan biasa. Tawarkan potret secara rawak kepada separuh pelawat. Bandingkan semua kutipan bersih setiap pelawat selama 30 hari selepas caj, bayaran balik dan kos pekerja.">Keep ordinary donations available. Randomly offer the portrait to half of eligible visitors. Compare all settled funds per visitor over 30 days after fees, refunds and extra staff costs.</p></div>
 </section>

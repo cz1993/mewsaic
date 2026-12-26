@@ -1,4 +1,5 @@
 import {assign} from './gallery.mjs'
+import {risk} from './risk.mjs'
 import {netChange} from './cash.mjs'
 import {square,load,extract,tile} from '../render.mjs'
 
@@ -10,25 +11,37 @@ const price=n=>(n<0?'−':'')+'RM'+(Math.abs(n)/100).toFixed(2)
 const labels=[...document.querySelectorAll('[data-ms]')].map(el=>[el,el.textContent])
 const presets=[...$('presets').children]
 const buttons=[...document.querySelectorAll('[data-set]')]
+$('jump').onclick=()=>{
+  $('outcome').focus({preventScroll:true})
+  $('outcome').scrollIntoView({block:'start'})
+}
 let activeCase='new'
 function balance(){
   const read=k=>Number($(k).value)
   const gifts=read('gifts')
   $('lost').max=$('refunds').max=gifts
   const lost=read('lost'), refunds=read('refunds'), labor=100*read('labor')
-  const {net,items,needed}=netChange(gifts,lost,refunds,read('prior'),labor)
+  const skipped=read('skipped'), prior=read('prior')
+  const {net,items,needed}=netChange(gifts,lost,refunds,prior,labor,skipped)
+  const {loss}=risk(gifts,lost,refunds,skipped,prior,labor)
+  $('nd').textContent=skipped
+  $('chance').textContent=gifts===lost || gifts===refunds ? '100%' :
+    loss<.001 ? '<0.1%' : loss>.999 ? '>99.9%' : (loss*100).toFixed(1)+'%'
+  $('bar').style.width=loss*100+'%'
   $('ng').textContent=gifts
   $('nl').textContent=lost
   $('nr').textContent=refunds
   $('nw').textContent=price(labor)
   $('net').textContent=(net>0?'+':'')+price(net)
   $('net').classList.toggle('loss',net<0)
+  $('compactNet').textContent=$('net').textContent
+  $('compactLoss').textContent=$('chance').textContent
   $('next').textContent=needed ?
-    t(needed+' more new, unrefunded RM15 '+(needed===1?'gift':'gifts')+' would cover this gap.',needed+' lagi sumbangan baharu RM15 tanpa bayaran balik diperlukan untuk menampung kekurangan ini.') :
-    net===0 ? t('The offer breaks even.','Hasil dan kos seimbang.') :
-    t('This scenario leaves the shelter ahead after costs and lost gifts.','Dana bertambah selepas kos dan sumbangan yang diganti.')
+    t(needed+' more new, unrefunded RM15 '+(needed===1?'gift':'gifts')+' would cover the average gap.',needed+' lagi sumbangan baharu RM15 tanpa bayaran balik diperlukan untuk menampung purata kekurangan.') :
+    net===0 ? t('The offer breaks even on average.','Secara purata, hasil dan kos seimbang.') :
+    t('The shelter comes out ahead on average. Individual months can still fall short.','Dana bertambah secara purata. Namun, dana masih boleh berkurang pada bulan tertentu.')
   const names=t(['Gross portrait gifts','Processing fees','Refunds','Ordinary gifts lost, net','Extra staff cost','Operating reserve'],
-                ['Sumbangan potret kasar','Caj pemprosesan','Bayaran balik','Sumbangan bersih diganti','Kos pekerja tambahan','Rizab operasi'])
+                ['Sumbangan potret kasar','Caj pemprosesan','Bayaran balik','Sumbangan bersih yang hilang','Kos pekerja tambahan','Rizab operasi'])
   $('lines').replaceChildren(...items.map((n,i)=>{
     const row=document.createElement('div'), label=document.createElement('span'), value=document.createElement('strong')
     row.className='row';label.textContent=names[i];value.textContent=price(n);row.append(label,value)
@@ -38,8 +51,9 @@ function balance(){
 }
 for(const b of buttons)b.onclick=()=>{
   activeCase=b.dataset.set
-  $('gifts').value=$('lost').max=$('refunds').max=10
-  $('lost').value=({new:0,shift:4,cost:3})[activeCase]
+  $('gifts').value=$('lost').max=$('refunds').max=activeCase==='low'?2:10
+  $('lost').value=activeCase==='shift'?4:activeCase==='cost'?3:0
+  $('skipped').value=activeCase==='skip'?4:0
   $('refunds').value=activeCase==='cost'?1:0
   $('labor').value=activeCase==='cost'?20:0
   $('prior').value=3000
