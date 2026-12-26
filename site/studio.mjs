@@ -1,0 +1,233 @@
+import {square,load,compose,draw,magnify} from './render.mjs'
+import {names,story} from './stories.mjs'
+const $=id=>document.getElementById(id)
+const art=$('art'), glass=$('glass'), source=square(1152), dialog=$('dialog')
+const original=source.getContext('2d',{willReadFrequently:true})
+const photoNames=['Biscuit','Pip','Teddy','Kiki']
+let bm=false, plan, sample=0, atlas, samples, active=29*48+39, plain=false, order=null
+const t=(en,ms)=>bm?ms:en
+const money=n=>'RM'+(n/100).toFixed(2)
+const giftLabel=()=>t('Give RM15 & save','Sumbang RM15 & simpan')
+function label(id,value){($(id).querySelector('span')||$(id)).textContent=value}
+function localize(){
+  document.documentElement.lang=bm?'ms':'en'
+  $('language').textContent=bm?'EN':'BM'
+  $('language').ariaLabel=bm?'English':'Bahasa Melayu'
+  $('about').textContent=t('How it works','Cara ia berfungsi')
+  $('impact').textContent=t('Impact & costs','Impak & kos')
+  $('kicker').textContent=t('Digital portraits for rescue','Potret digital untuk kebajikan haiwan')
+  $('title').innerHTML=t('One portrait.<br><em>64 little lives.</em>','Satu potret.<br><em>64 si comel.</em>')
+  $('sub').textContent=t('Turn a photo of your pet into a mosaic of rescue cats and dogs. Take home the art and help fund their care.','Jadikan foto si manja anda mozek 64 kucing dan anjing yang diselamatkan. Simpan karya dan bantu biayai penjagaan mereka.')
+  label('choose',t('Choose a pet photo','Pilih foto si manja'))
+  $('private').textContent=t('Your photo stays on this device.','Foto kekal pada peranti ini.')
+  $('try').textContent=t('Or try a sample','Cuba contoh')
+  $('giftTitle').textContent=t('Your digital keepsake','Kenangan digital')
+  $('demo').textContent=t('Demo checkout · No real charges','Bayaran simulasi · Tiada caj sebenar')
+  $('fiction').textContent=t('All animals and shelters in this demo are fictional.','Semua haiwan dan pusat perlindungan dalam demo ini rekaan.')
+  $('model').textContent=t('Behind the mosaic ↗','Di sebalik mozek ↗')
+  label('give',order?.receipt?t('Save your portrait','Simpan potret anda'):giftLabel())
+  label('meet',t('Meet the pets','Kenali mereka'))
+  updateCaption()
+}
+function modal(tag,title,body){
+  $('content').innerHTML='<div class="tag">'+tag+'</div><h2 id="dialogTitle">'+title+'</h2>'+body
+  if(!dialog.open)dialog.showModal()
+  dialog.scrollTop=0
+  $('closeModal').focus({preventScroll:true})
+}
+$('closeModal').onclick=()=>dialog.close()
+dialog.addEventListener('click',e=>{
+  const r=dialog.getBoundingClientRect()
+  if(e.target===dialog && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) dialog.close()
+})
+$('language').onclick=()=>{bm=!bm;localize()}
+function updateCaption(){
+  label('compare',plain?t('Mosaic','Mozek'):t('Original','Asal'))
+  $('compare').setAttribute('aria-pressed',String(plain))
+  if(plan)$('caption').textContent=plain?t('Your original crop · Tap Mosaic to explore','Foto asal · Tekan Mozek untuk meneroka'):t('Tap any tile to meet a rescue pet','Tekan mana-mana jubin untuk mengenali mereka')
+}
+function preview(){
+  if(!plan)return
+  if(plain)art.getContext('2d').drawImage(source,0,0)
+  else draw(art,source,atlas,plan)
+  glass.hidden=plain
+  art.style.cursor=plain?'pointer':'crosshair'
+  updateCaption()
+  showLens()
+}
+function showLens(){
+  if(!plan||plain)return
+  glass.style.left=(active%48+.5)/48*100+'%'
+  glass.style.top=(Math.floor(active/48)+.5)/48*100+'%'
+  magnify(glass,atlas,plan,active)
+}
+function locate(e){
+  const r=art.getBoundingClientRect()
+  const index=v=>Math.max(0,Math.min(47,Math.floor(48*v)))
+  active=index((e.clientX-r.left)/r.width)+48*index((e.clientY-r.top)/r.height)
+  showLens()
+}
+art.onpointermove=e=>{if(!plain&&e.pointerType==='mouse')locate(e)}
+art.onpointerleave=()=>{active=29*48+39;showLens()}
+art.onclick=e=>{if(!plan)return;if(plain){plain=false;preview();return}locate(e);meet(plan.ids[active])}
+art.onkeydown=e=>{
+  if(!plan)return
+  let n={ArrowRight:1,ArrowLeft:-1,ArrowUp:-48,ArrowDown:48}[e.key]
+  if(n || ['Enter',' '].includes(e.key)){
+    e.preventDefault()
+    if(plain){plain=false;preview();return}
+    if(n){active=(active+n+2304)%2304;showLens()} else meet(plan.ids[active])
+  }
+}
+$('compare').onclick=()=>{plain=!plain;preview()}
+$('meet').onclick=()=>{if(plan)meet(plan.ids[active])}
+function meet(id){
+  modal(t('Rescue story','Kisah si comel')+' · '+(id+1)+'/64',names[id],
+    '<div class="story" style="background-position:'+id%8/7*100+'% '+Math.floor(id/8)/7*100+'%"></div><p>'+story(id,bm)+'</p><p class="note">'+t('A fictional profile. Each pet has 36 tiles. Gifts go to the shared care fund, so the most popular faces never take a larger share.','Profil rekaan. Setiap haiwan mendapat 36 jubin. Sumbangan disalurkan kepada dana penjagaan bersama tanpa mengira populariti.')+'</p><button class="outline" id="next">'+t('Meet another pet','Seterusnya')+' →</button><button class="primary" id="storyGift">'+(order?.receipt?t('Save portrait','Simpan potret'):giftLabel())+'</button>')
+  $('next').onclick=()=>meet((id+1)%64)
+  $('storyGift').onclick=checkout
+}
+function build(image,x,y,side,preset){
+  original.fillStyle='#fff'
+  original.fillRect(0,0,1152,1152)
+  original.drawImage(image,x,y,side,side,0,0,1152,1152)
+  sample=preset; plain=false; order=null; active=29*48+39
+  plan=compose(source)
+  for(const [i,el] of [...$('pets').children].entries())el.setAttribute('aria-pressed',String(i===sample))
+  $('give').disabled=false
+  $('error').hidden=true
+  preview();localize()
+}
+function useSample(i){
+  const size=samples.width/2
+  build(samples,(i%2)*size+2,Math.floor(i/2)*size+2,size-4,i)
+}
+function crop(img){
+  modal(t('Make it yours','Cipta potret anda'),t('Frame their face','Bingkai wajahnya'),
+  '<canvas id="crop" width="576" height="576"></canvas><p class="note">'+t('Drag to move. A close-up with strong contrast works best.','Seret untuk mengalih. Gunakan foto jarak dekat berkontras tinggi.')+'</p><label class="slider">'+t('Zoom','Zum')+'<input type="range" id="scale" min="100" max="300" value="100"></label><button class="solid" id="apply">'+t('Make my mosaic','Cipta mozek saya')+' →</button>')
+  const c=$('crop'),ctx=c.getContext('2d')
+  let x=img.width/2,y=img.height/2,s,drag=null
+  function paint(){
+    s=Math.min(img.width,img.height)*100/Number($('scale').value)
+    x=Math.min(img.width-s/2,Math.max(s/2,x));y=Math.min(img.height-s/2,Math.max(s/2,y))
+    ctx.fillStyle='white';ctx.fillRect(0,0,576,576);ctx.drawImage(img,x-s/2,y-s/2,s,s,0,0,576,576)
+  }
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}
+  c.onpointermove=e=>{if(drag){x=drag[2]-(e.clientX-drag[0])*s/c.clientWidth;y=drag[3]-(e.clientY-drag[1])*s/c.clientWidth;paint()}}
+  c.onlostpointercapture=()=>drag=null
+  $('scale').oninput=paint
+  $('apply').onclick=()=>{build(img,x-s/2,y-s/2,s,-1);dialog.close();if(innerWidth<791)$('frame').scrollIntoView({block:'center'})}
+  paint()
+}
+$('choose').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=''
+  if(!file)return
+  const url=URL.createObjectURL(file)
+  try{
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error()
+    const img=await load(url)
+    if(Math.min(img.width,img.height)<48 || img.width*img.height>36000000)throw Error()
+    $('error').hidden=true
+    crop(img)
+  }catch{
+    $('error').textContent=t('Choose a valid JPG, PNG or WebP up to 12 MB, at least 48 pixels per side and up to 36 megapixels.','Pilih JPG, PNG atau WebP sah sehingga 12 MB. Setiap sisi sekurang-kurangnya 48 piksel. Maksimum 36 megapiksel.')
+    $('error').hidden=false
+  }finally{URL.revokeObjectURL(url)}
+}
+const row=(title,value,css='')=>'<div class="row '+css+'"><span>'+title+'</span><strong>'+value+'</strong></div>'
+const newOrder=amount=>({amount,id:crypto.randomUUID()})
+async function send(action){
+  const o=order, b=$('confirm')
+  if(!o||o.busy)return
+  o.busy=true;b.disabled=true
+  try{
+    const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:o.amount,id:o.id})})
+    if(!res.ok)throw Error(String(res.status))
+    const r=await res.json()
+    if(r.id!==o.id || r.amount!==o.amount || r.charged!==0 || r.status!==(action==='give'?'simulated':'reversed'))throw Error()
+    if(action==='reverse'){
+      if(order===o)order=null
+      if(dialog.open && $('confirm')===b)modal(t('Demo checkout','Simulasi'),t('Gift reversed','Sumbangan dibatalkan'),'<p>'+t('The demo balance for this receipt is RM0. Nothing was charged.','Baki simulasi untuk resit ini ialah RM0. Tiada caj dikenakan.')+'</p>')
+    }else{
+      o.receipt=r
+      if(order===o && dialog.open && $('confirm')===b)receipt(o)
+    }
+    localize()
+  }catch(e){
+    if($('confirm')===b)$('warning').textContent=e.message==='429'?t('Too many attempts. Try again in one minute.','Terlalu banyak percubaan. Cuba lagi dalam seminit.'):t('No confirmation received. Retry this same demo order.','Tiada pengesahan. Cuba semula pesanan demo ini.')
+  }finally{o.busy=false;b.disabled=false}
+}
+function checkout(){
+  if(!plan)return
+  if(!order)order=newOrder(1500)
+  if(order.receipt){receipt(order);return}
+  const {amount}=order,fee=100+Math.round(amount*.03)
+  modal(t('Demo checkout · MYR','Bayaran simulasi · MYR'),t('Give together','Sumbang bersama'),
+    '<div class="row"><img class="avatar" alt="" id="mini"><strong>'+t('Digital portrait','Potret digital')+'</strong><span>3,072 px</span></div><p>'+t('Choose a gift for Rumah Teduh, a fictional shelter. Every amount includes the same high-resolution download.','Pilih sumbangan untuk Rumah Teduh, pusat perlindungan rekaan. Semua amaun termasuk potret resolusi tinggi yang sama.')+'</p><div class="options">'+
+    [1500,3000,6000].map(n=>'<button data-gift="'+n+'" aria-pressed="'+(n===amount)+'">RM'+n/100+'</button>').join('')+'</div>'+
+    row(t('Estimated card fee','Anggaran caj kad'),money(fee))+
+    row(t('For shared care','Dana penjagaan'),money(amount-fee),'total')+
+    '<button id="confirm" class="primary">'+t('Simulate RM','Simulasi RM')+amount/100+' →</button><div id="warning" role="alert" class="error"></div><div class="note">'+t('No money moves. No card, personal details or photo is sent. Only the gift amount and a random order ID reach the demo ledger.','Wang sebenar tidak dipindahkan. Hanya amaun dan ID rawak dihantar. Foto, maklumat peribadi dan kad tidak dihantar.')+'</div>')
+  const mini=square(120);draw(mini,source,atlas,plan);$('mini').src=mini.toDataURL()
+  for(const b of document.querySelectorAll('[data-gift]'))b.onclick=()=>{
+    if(order.busy)return
+    if(order.amount!==+b.dataset.gift)order=newOrder(+b.dataset.gift)
+    checkout()
+  }
+  $('confirm').onclick=()=>send('give')
+}
+let downloadURL
+function receipt(o){
+  const r=o.receipt
+  modal(t('Demo receipt · RM0 charged','Resit demo · RM0 dicaj'),t('Made with care','Dengan kasih sayang'),
+    '<p>'+t('Your simulated gift would leave','Sumbangan simulasi ini memberi')+' <strong>'+money(r.net)+'</strong> '+t('for the shared care fund after the estimated fee.','kepada dana penjagaan selepas anggaran caj.')+'</p><div class="receipt">DEMO · '+r.id+'</div><p id="preparing">'+t('Preparing your portrait…','Menyediakan potret…')+'</p><button id="confirm" class="outline">'+t('Reverse demo gift','Batalkan sumbangan demo')+'</button><div id="warning" role="alert" class="error"></div><p class="note">'+t('Save before changing photos. The file is created on this device.','Simpan sebelum menukar foto. Fail dijana pada peranti ini.')+'</p>')
+  $('confirm').onclick=()=>send('reverse')
+  const target=$('preparing'), ready=square(3072)
+  draw(ready,source,atlas,plan)
+  ready.toBlob(blob=>{
+    if(!target.isConnected)return
+    if(!blob){target.textContent=t('Unable to export. Close other tabs and retry.','Eksport gagal. Tutup tab lain dan cuba lagi.');return}
+    if(downloadURL)URL.revokeObjectURL(downloadURL)
+    downloadURL=URL.createObjectURL(blob)
+    const link=document.createElement('a')
+    link.id='save';link.href=downloadURL;link.download='Mewsaic-3072.jpg';link.className='download'
+    link.textContent=t('Save portrait','Simpan potret')+' · JPG ↓'
+    target.replaceWith(link)
+  },'image/jpeg',.96)
+}
+$('give').onclick=checkout
+$('about').onclick=()=>modal(t('How it works','Cara ia berfungsi'),t('From one to many','Dari satu ke banyak'),
+ t('<p><strong>Choose a portrait.</strong> Use your own photo or a sample. Crop it close. Your phone or computer matches the colors to 64 fictional rescue pets.</p><p><strong>Look closer.</strong> Each animal gets 36 tiles. Tap a little face to meet the pet behind it. Switch to Original to compare.</p><p><strong>Keep it.</strong> Simulate a gift from RM15 to the shelter’s care fund. Download the full-size artwork immediately. No real payment or account required.</p>','<p>Pilih gambar sendiri atau contoh. Peranti anda memadankan warna gambar dengan 64 haiwan rekaan.</p><p>Setiap haiwan mendapat 36 jubin. Tekan wajah untuk mengetahui kisahnya.</p><p>Simulasikan sumbangan bermula RM15 kepada dana penjagaan dan muat turun potret. Tanpa akaun atau bayaran sebenar.</p>'))
+$('impact').onclick=()=>{
+  modal(t('Impact calculator','Kalkulator impak'),t('Where it goes','Ke mana dana pergi'),
+  t('<p>A shelter would collect gifts in its own merchant account. Every RM15 gift leaves RM13.55 after the estimated domestic card fee. Tile taps never trigger payouts.</p>','<p>Pusat perlindungan menerima sumbangan melalui akaun pedagang sendiri. Setiap RM15 berbaki RM13.55 selepas anggaran caj kad. Menekan jubin tidak mencetuskan bayaran.</p>')+
+  '<label class="slider"><b id="rate"></b><input id="conversion" type="range" min="0" max="50" value="10"></label><div id="projection"></div><div class="note">'+t('Illustration only. No measured conversion. Card fee assumption 3% + RM1. Browser inference and hosting within free limits. RM25 monthly reserve for extra operations. Excludes labour, returns and tax.','Contoh sahaja. Kadar sumbangan belum diukur. Caj kad 3% + RM1. Pemprosesan pada peranti dan pengehosan dalam had percuma. Rizab operasi RM25 sebulan. Tidak termasuk kos tenaga kerja, pulangan dan cukai.')+'</div>')
+  function calculate(){
+    const n=+$('conversion').value
+    $('rate').textContent=n+t(' gifts per 1,000 monthly visitors',' sumbangan setiap 1,000 pelawat bulanan')+' ('+(n/10).toFixed(1)+'%)'
+    $('projection').innerHTML=row(t('Gross gifts','Jumlah kasar'),money(n*1500))+row(t('Processing fees','Caj pemprosesan'),money(n*145))+row(t('Hosting + inference','Pengehosan + inferens'),'RM0')+row(t('Operating reserve','Rizab operasi'),'RM25')+row(t('Monthly balance','Baki bulanan'),money(n*1355-2500),'total')
+  }
+  $('conversion').oninput=calculate;calculate()
+}
+$('model').onclick=()=>{
+  modal(t('Independent photo test','Ujian foto bebas'),t('Every face counts','Setiap wajah penting'),
+    t('<p>Color matching alone missed about 14 pets per portrait. We sort by brightness, then swap nearby ranks to improve color and avoid identical neighbors. A 53% layer of the original keeps details sharp.</p>','<p>Padanan warna sahaja tertinggal kira-kira 14 haiwan. Kami susun mengikut kecerahan dan tukar jubin untuk memperbaik warna dan mengelakkan jiran sama. Lapisan foto asal 53% mengekalkan butiran.</p>')+
+    row(t('Photos · distinct rescuers','Foto · penyelamat berbeza'),'192')+
+    row(t('Pets per portrait','Haiwan setiap potret'),'64 / 64')+
+    row(t('Color error vs brightness sort','Ralat warna berbanding asas'),'36.99 → 35.83')+
+    row(t('Repeated side neighbors','Jiran sisi sama'),'15.6% → 0%')+
+    row(t('This device · placement','Peranti ini · padanan'),plan?plan.ms.toFixed(1)+' ms':'—')+
+    '<p class="note">'+t('Mean RGB error (RMSE) before blending. Diagonal repeats rose from 11% to 15%. Very light or dark photos can lose contrast. PetFinder.my Adoption Prediction photos used for validation only. Synthetic gallery. Equal space does not guarantee equal attention or donations.','Ralat warna purata (RMSE) sebelum lapisan. Ulangan pepenjuru meningkat daripada 11% kepada 15%. Foto terlalu terang atau gelap mungkin hilang kontras. Foto PetFinder.my untuk ujian sahaja. Galeri rekaan. Ruang sama tidak menjamin perhatian atau sumbangan sama.')+'</p>')
+}
+async function init(){
+  localize()
+  ;[atlas,samples]=await Promise.all([load('assets/rescues.jpg'),load('assets/samples.jpg')])
+  photoNames.forEach((name,i)=>{
+    const btn=document.createElement('button')
+    btn.style.backgroundPosition=(i%2*100)+'% '+(Math.floor(i/2)*100)+'%'
+    btn.ariaLabel=name;btn.title=name;btn.onclick=()=>useSample(i);$('pets').append(btn)
+  })
+  useSample(0)
+}
+init().catch(e=>{$('caption').textContent=t('Unable to open the gallery. Please reload.','Galeri gagal dimuat. Sila muat semula.');console.error(e)})

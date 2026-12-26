@@ -1,0 +1,8 @@
+.wrangler/
+node_modules/
+.DS_Store
+.env*
+.dev.vars*
+__pycache__/
+.ipynb_checkpoints/
+notebook/kernel-metadata.json

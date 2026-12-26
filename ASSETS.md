@@ -1,0 +1,17 @@
+# Illustrative animals
+
+Both square assets were made with OpenAI's built-in image generator on 26 December 2026. All names, rescue stories and partner organisations in the demo are fictional. No live PetFinder.my content appears in the product.
+
+## site/assets/rescues.png
+
+Square photographic contact sheet for a shelter photo directory. Exactly EIGHT columns by EIGHT rows of equal square portraits, 64 individual photographs, each touching edge to edge, NO gutters or gaps or frames, zero outer margin. Each photograph shows the head of ONE distinct rescue dog or cat, centered in its own perfectly aligned square with a little room around its head. Diverse natural street dogs, kittens and mixed-breed rescues in Malaysia, not all purebreds. Alternate cats and dogs. High quality intimate realistic animal photography, varied angles, friendly and serene expressions. Great variety in fur colours and environments. For contrast organize the EIGHT rows as follows: first row black and very dark brown pets on near-black backgrounds, second row charcoal pets in shadow, third row deep ginger and chocolate pets on russet, fourth row mid grey tabbies and mutts on slate or sage, fifth row warm tawny pets on soft terracotta, sixth row orange and tan pets on honey backgrounds, seventh row pale cream pets on pale sky blue or mint, eighth row white pets on high-key bright white. Make their eyes sharp with beautiful catchlights. No text or graphic overlays anywhere. Square full bleed no borders. Strict regular 8 by 8 array.
+
+## site/assets/samples.png
+
+A square contact sheet of FOUR professional pet portraits. EXACTLY 2 columns across and 2 rows down. Four equally sized squares touching completely, no border, no margin, no grid lines, no typography, no watermark. Each quadrant is a separate, gorgeously lit, razor sharp colour photograph, tightly framed, uncluttered single colour backdrop, just head and shoulders with both ears inside the frame, animal face centrally fills the square, sharp expressive eyes with catchlights. Top left: A lovable alert tricolour Pembroke Welsh corgi with a big wide smile, distinctive white blaze, rust orange ears and cheeks, black outlined shiny eyes, pink tongue, against a bright solid sky blue background. Top right: A boldly marked black and white tuxedo domestic cat with golden eyes looking up at a butterfly out of frame, soft pink nose, against a solid sunflower yellow backdrop. Bottom left: a fluffy apricot poodle with soft curly fur head tilted in curiosity on a soft olive green background. Bottom right: gorgeous grey Mackerel tabby with green eyes and white chin looking straight at the camera against a coral pink studio background. A minimal pop color art direction, joy, personality, pristine light. No accessories, no collars, no props. Photorealistic, premium commercial camera.
+
+## Serving files
+
+The original contact sheets are included for reproducibility. The site uses JPEG copies encoded at quality 93 using macOS sips. The original PNG supplies the palette. The largest observed change in a channel mean after compression was one sRGB level. Gallery positions use row-major order from top left. The original SVG mark is part of the MIT-licensed project.
+
+The local Latin webfonts are [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) and [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces). Their SIL Open Font License texts are in site/assets.

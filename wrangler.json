@@ -1,0 +1,10 @@
+{
+ "name":"mewsaic-studio",
+ "compatibility_date":"2026-12-01",
+ "main":"worker/index.mjs",
+ "assets":{"directory":"site","not_found_handling":"404-page"},
+ "workers_dev":true,
+ "durable_objects":{"bindings":[{"name":"FUND","class_name":"DemoFund"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["DemoFund"]}],
+ "ratelimits":[{"name":"LIMIT","namespace_id":"483627","simple":{"limit":15,"period":60}}]
+}
