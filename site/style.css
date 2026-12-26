@@ -161,3 +161,27 @@ dialog:has(#directory){width:min(530px,94vw)}
 #roster:empty{display:none}
 #directory #noMatches{padding-top:32px;margin:0}
 @media(max-height:630px){#directory{--listHeight:max(175px,calc(90dvh - 310px))}}
+
+/* Frame controls remain reachable with a keyboard, a mouse or a finger. */
+#cropMode[hidden],#zoomRow[hidden],#centerCrop[hidden]{display:none}
+#cropMode{margin:0 0 15px}
+#cropMode button{min-height:44px;padding:9px 6px;font-size:15px}
+#crop{box-shadow:0 0 0 1px var(--line)}
+#crop.fullPhoto{cursor:default;touch-action:pan-y;border-radius:3px}
+.frameInfo{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:40px;margin-top:6px}
+#coverage{font-size:14px;font-weight:670;font-variant-numeric:tabular-nums}
+#centerCrop{min-height:40px;padding-inline:6px;color:var(--teal);font-size:14px}
+#cropTip{margin:0;line-height:1.4}
+#zoomRow{margin-top:12px}
+@media(max-height:700px){
+  dialog:has(#crop){padding-block:20px}
+  dialog:has(#crop) h2{font-size:29px;margin:9px 0 12px}
+  #cropMode{margin-bottom:10px}
+  #crop{width:min(100%,31dvh)}
+  #zoomRow{flex-direction:row;align-items:center;gap:13px;margin-top:5px}
+  #zoomRow input{min-width:0;flex:1;height:32px;margin:0}
+  #centerCrop,#coverage{font-size:13px}
+  #centerCrop{white-space:nowrap}
+  #cropTip{font-size:12px}
+  #content #apply{min-height:45px;font-size:16px;margin-top:11px}
+}

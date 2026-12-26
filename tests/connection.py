@@ -31,6 +31,8 @@ def check(browser, scenario):
             errors.append("unexpected network request")
             return route.abort()
         name = url[len(ORIGIN):] or "index.html"
+        if name == "framing.mjs" and scenario == "missing frame helper":
+            return route.abort()
         if name == "brightness.mjs" and scenario == "missing brightness":
             return route.abort()
         if name in hold:
@@ -42,7 +44,7 @@ def check(browser, scenario):
             posts.append((name, body))
             pending.append(route)
         elif name in ("index.html", "style.css", "mark.svg", "studio.mjs", "render.mjs",
-                      "matcher.mjs", "atlas.mjs", "stories.mjs", "brightness.mjs", SAMPLES, ATLAS,
+                      "matcher.mjs", "atlas.mjs", "stories.mjs", "framing.mjs", "brightness.mjs", SAMPLES, ATLAS,
                       "assets/sans.woff2", "assets/italic.woff2", "assets/roman.woff2"):
             route.fulfill(path=SITE/name, content_type="text/javascript" if name.endswith(".mjs") else None)
         else:
@@ -82,7 +84,48 @@ def check(browser, scenario):
         click("#closeModal")
         click("#give")
 
-    if scenario == "directory":
+    if scenario in ("frame controls", "missing frame helper", "delayed photo"):
+        expect(find("#give")).to_be_enabled()
+        wide = str(SITE.parent/"preview.png")
+        if scenario == "delayed photo":
+            page.evaluate("""() => {
+              const decode = HTMLImageElement.prototype.decode
+              HTMLImageElement.prototype.decode = async function(){
+                await decode.call(this)
+                if(this.src.startsWith('blob:')){
+                  await new Promise(done=>window.finishImage=done)
+                  window.imageResumed=true
+                }
+              }
+            }""")
+            page.set_input_files("#file", wide)
+            page.wait_for_function("typeof window.finishImage==='function'")
+            click("#pets button:nth-child(2)")
+            page.evaluate("window.finishImage()")
+            page.wait_for_function("window.imageResumed")
+            expect(find("#dialog")).to_be_hidden()
+            expect(find("#pets button:nth-child(2)")).to_have_attribute("aria-pressed", "true")
+        else:
+            page.set_input_files("#file", wide)
+            expect(find("#coverage")).to_contain_text("50%")
+            find("#scale").fill("200")
+            find("#crop").press("ArrowLeft")
+            if scenario == "missing frame helper":
+                expect(find("#whole")).to_be_hidden()
+            else:
+                click("#whole")
+                expect(find("#scale")).to_be_hidden()
+                expect(find("#coverage")).to_contain_text("100%")
+                click("#fill")
+                expect(find("#scale")).to_have_value("200")
+                click("#centerCrop")
+                expect(find("#scale")).to_have_value("100")
+                click("#whole")
+            click("#apply")
+            expect(find("#give")).to_be_enabled()
+            expect(find("#crop")).to_have_count(0)
+        assert not posts
+    elif scenario == "directory":
         expect(find("#give")).to_be_enabled()
         portrait = find("#art").evaluate("c=>c.toDataURL()")
         click("#compare")
@@ -228,6 +271,7 @@ if __name__ == "__main__":
         print(browser.browser_type.name, browser.version, flush=True)
         for case in ("slow gallery", "missing gallery", "slow samples", "missing samples",
                      "reopen", "disconnect", "rate limit", "switch portrait",
-                     "compare layouts", "missing brightness", "directory"):
+                     "compare layouts", "missing brightness", "directory",
+                     "frame controls", "missing frame helper", "delayed photo"):
             check(browser, case)
         browser.close()

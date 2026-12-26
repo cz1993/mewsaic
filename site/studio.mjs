@@ -11,7 +11,7 @@ source.setAttribute('aria-hidden','true')
 art.after(source)
 const photoNames=['Biscuit','Pip','Teddy','Kiki']
 let bm=false, plan, sample=0, atlas, samples, active=29*48+39, plain=false, order=null
-let loading=false, displayedOrder=null
+let loading=false, displayedOrder=null, photoRequest=0
 const t=(en,ms)=>bm?ms:en
 const money=n=>'RM'+(n/100).toFixed(2)
 const giftLabel=()=>{
@@ -47,6 +47,7 @@ function localize(){
   updateCaption()
 }
 function modal(tag,title,body){
+  photoRequest++
   displayedOrder=null
   $('content').innerHTML='<div class="tag">'+tag+'</div><h2 id="dialogTitle">'+title+'</h2>'+body
   if(!dialog.open)dialog.showModal()
@@ -179,6 +180,7 @@ function meet(id,state,pets=roster){
   $('storyGift').onclick=checkout
 }
 function build(image,x,y,side,preset){
+  photoRequest++
   original.fillStyle='#fff'
   original.fillRect(0,0,1152,1152)
   original.drawImage(image,x,y,side,side,0,0,1152,1152)
@@ -197,35 +199,116 @@ function useSample(i){
   const size=samples.width/2
   build(samples,(i%2)*size+2,Math.floor(i/2)*size+2,size-4,i)
 }
+// Loading the optional frame helper must never block ordinary cropping or checkout.
+const framingReady=import('./framing.mjs').then(m=>m.fit).catch(()=>null)
 function crop(img){
-  modal(t('Make it yours','Cipta potret anda'),t('Frame their face','Bingkai wajahnya'),
-  '<canvas id="crop" width="576" height="576"></canvas><p class="note">'+t('Drag to move. A close-up with strong contrast works best.','Seret untuk mengalih. Gunakan foto jarak dekat berkontras tinggi.')+'</p><label class="slider">'+t('Zoom','Zum')+'<input type="range" id="scale" min="100" max="300" value="100"></label><button class="solid" id="apply">'+t('Make my mosaic','Cipta mozek saya')+' →</button>')
-  const c=$('crop'),ctx=c.getContext('2d')
-  let x=img.width/2,y=img.height/2,s,drag=null
+  const width=img.naturalWidth,height=img.naturalHeight
+  modal(t('Make it yours','Cipta potret anda'),t('Frame your photo','Bingkai foto anda'),
+    '<div id="cropMode" class="options" role="group" aria-label="'+t('Framing','Bingkai')+'" hidden>'+
+    '<button id="fill" aria-pressed="true">'+t('Fill square','Isi petak')+'</button>'+
+    '<button id="whole" aria-pressed="false">'+t('Whole photo','Foto penuh')+'</button></div>'+
+    '<canvas id="crop" width="576" height="576" tabindex="0" aria-label="'+t('Photo frame','Bingkai foto')+'" aria-describedby="cropTip"></canvas>'+
+    '<div class="frameInfo"><span id="coverage"></span><button id="centerCrop">'+t('Reset','Set semula')+'</button></div>'+
+    '<div id="cropTip" class="note"></div>'+
+    '<label class="slider" id="zoomRow">'+t('Zoom','Zum')+'<input type="range" id="scale" min="100" max="300" value="100"></label>'+
+    '<button class="solid" id="apply">'+t('Make my mosaic','Cipta mozek saya')+' →</button>')
+  const c=$('crop'),ctx=c.getContext('2d',{willReadFrequently:true}),zoom=$('scale')
+  const squareSide=Math.min(width,height)
+  let x=width/2,y=height/2,s,drag=null,full=false,fitted=null
   function paint(){
-    s=Math.min(img.width,img.height)*100/Number($('scale').value)
-    x=Math.min(img.width-s/2,Math.max(s/2,x));y=Math.min(img.height-s/2,Math.max(s/2,y))
-    ctx.fillStyle='white';ctx.fillRect(0,0,576,576);ctx.drawImage(img,x-s/2,y-s/2,s,s,0,0,576,576)
+    const z=Number(zoom.value)
+    s=squareSide*100/z
+    x=Math.min(width-s/2,Math.max(s/2,x));y=Math.min(height-s/2,Math.max(s/2,y))
+    ctx.fillStyle='white';ctx.fillRect(0,0,576,576)
+    if(full)ctx.drawImage(fitted,0,0,576,576)
+    else ctx.drawImage(img,x-s/2,y-s/2,s,s,0,0,576,576)
+    const percent=full?100:100*s*s/(width*height)
+    const number=percent<1?'<1':percent<100?Math.min(99,Math.round(percent)):100
+    $('coverage').textContent=number+t('% of photo in frame','% foto kelihatan')
   }
-  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y]}
-  c.onpointermove=e=>{if(drag){x=drag[2]-(e.clientX-drag[0])*s/c.clientWidth;y=drag[3]-(e.clientY-drag[1])*s/c.clientWidth;paint()}}
-  c.onlostpointercapture=()=>drag=null
-  $('scale').oninput=paint
-  $('apply').onclick=()=>{build(img,x-s/2,y-s/2,s,-1);dialog.close();if(innerWidth<791)$('frame').scrollIntoView({block:'center'})}
-  paint()
+  function mode(whole){
+    full=whole;drag=null
+    $('fill').setAttribute('aria-pressed',String(!whole))
+    $('whole').setAttribute('aria-pressed',String(whole))
+    c.classList.toggle('fullPhoto',whole)
+    c.tabIndex=whole?-1:0
+    $('centerCrop').hidden=$('zoomRow').hidden=whole
+    const narrow=squareSide/Math.max(width,height)<.25
+    $('cropTip').textContent=!whole?
+      t('Drag or use arrow keys to move the frame. Zoom in for a closer view.','Seret atau guna kekunci anak panah. Zum untuk lihat lebih dekat.'):
+      narrow?t('This photo is very narrow. Try Fill square for a closer view.','Foto ini sangat sempit. Cuba Isi petak untuk lihat lebih dekat.'):
+      t('The whole photo stays in view. Soft bands of color fill the extra space.','Seluruh foto kelihatan. Warna lembut mengisi ruang kosong.')
+    paint()
+  }
+  if(width!==height)framingReady.then(fit=>{
+    if(!fit || !c.isConnected || !dialog.open)return
+    $('cropMode').hidden=false
+    $('whole').onclick=()=>{
+      if(!fitted){
+        const next=square(1152)
+        fit(next,img)
+        fitted=next
+      }
+      mode(true)
+    }
+    $('fill').onclick=()=>mode(false)
+  })
+  function reset(){x=width/2;y=height/2;zoom.value=100;paint()}
+  c.onkeydown=e=>{
+    if(full)return
+    const step=s*(e.shiftKey ? .2 : .05)
+    if(e.key==='ArrowRight')x+=step
+    else if(e.key==='ArrowLeft')x-=step
+    else if(e.key==='ArrowUp')y-=step
+    else if(e.key==='ArrowDown')y+=step
+    else if(e.key==='Home')reset()
+    else return
+    e.preventDefault()
+    paint()
+  }
+  c.onpointerdown=e=>{
+    if(full||!e.isPrimary)return
+    c.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,left:e.clientX,top:e.clientY,x,y}
+  }
+  c.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    x=drag.x-(e.clientX-drag.left)*s/c.clientWidth
+    y=drag.y-(e.clientY-drag.top)*s/c.clientWidth
+    paint()
+  }
+  c.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+  zoom.oninput=paint
+  $('centerCrop').onclick=reset
+  $('apply').onclick=()=>{
+    if(full)build(fitted,0,0,1152,-1)
+    else build(img,x-s/2,y-s/2,s,-1)
+    dialog.close()
+    if(innerWidth<791)$('frame').scrollIntoView({block:'center'})
+  }
+  // Release large source images and any cached frame on both Apply and Cancel.
+  dialog.addEventListener('close',()=>{
+    img.removeAttribute('src')
+    if(fitted)fitted.width=fitted.height=1
+    if(!dialog.open && c.isConnected)$('content').replaceChildren()
+  },{once:true})
+  mode(false)
 }
 $('choose').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''
   if(!file||!atlas)return
+  const request=++photoRequest
   const url=URL.createObjectURL(file)
   try{
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error()
     const img=await load(url)
-    if(Math.min(img.width,img.height)<48 || img.width*img.height>36000000)throw Error()
+    if(request!==photoRequest){img.removeAttribute('src');return}
+    if(Math.min(img.naturalWidth,img.naturalHeight)<48 || img.naturalWidth*img.naturalHeight>36000000)throw Error()
     $('error').hidden=true
     crop(img)
   }catch{
+    if(request!==photoRequest)return
     $('error').textContent=t('Choose a valid JPG, PNG or WebP up to 12 MB, at least 48 pixels per side and up to 36 megapixels.','Pilih JPG, PNG atau WebP sah sehingga 12 MB. Setiap sisi sekurang-kurangnya 48 piksel. Maksimum 36 megapiksel.')
     $('error').hidden=false
   }finally{URL.revokeObjectURL(url)}
