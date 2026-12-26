@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For shelters · Mewsaic</title>
+<meta name="description" content="Preview a rescue mosaic with 4 to 64 animals. Model how gifts, refunds and donor switching change a shelter’s net funds. Processing stays on your device.">
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="shelter.css">
+<script type="module" src="shelter.mjs"></script>
+</head>
+<body>
+<header class="wrap"><a class="logo" href="../"><img src="../mark.svg" width="38" height="38" alt="">Mewsaic</a>
+<nav><a href="../" data-ms="Studio">Donor studio</a><a href="#funding" data-ms="Kira dana">Test funding</a><button id="language" aria-label="Bahasa Melayu">BM</button></nav></header>
+<main class="wrap">
+<section id="builder" class="builder">
+<div class="config">
+<div class="eyebrow"><span></span><b data-ms="Pratonton untuk pusat perlindungan">Shelter preview</b></div>
+<h1><span data-ms="Galeri kecil.">Small gallery.</span><br><em data-ms="Semua disertakan.">Every face included.</em></h1>
+<p data-ms="Cuba 4 hingga 64 foto haiwan anda. Setiap foto mendapat bilangan jubin yang sama atau berbeza sebanyak satu jubin sahaja.">Choose 4 to 64 rescue photos. No photo gets more than one extra tile compared with any other.</p>
+<div class="choice"><span data-ms="Cuba galeri contoh">Try a sample gallery</span><div id="presets"><button>4</button><button>7</button><button aria-pressed="true">13</button><button>29</button></div></div>
+<div id="faces" role="group" aria-label="Gallery"></div>
+<div class="selected" aria-live="polite" id="selected"></div>
+<input id="files" type="file" hidden multiple accept="image/jpeg,image/png,image/webp">
+<input id="photo" type="file" hidden accept="image/jpeg,image/png,image/webp">
+<button id="chooseGallery" class="solid" disabled data-ms="Pilih foto galeri">Choose gallery photos</button>
+<div class="note" data-ms="Pilih 4–64 foto JPG, PNG atau WebP yang anda dibenarkan guna. Foto dipotong di tengah dan kekal pada peranti ini.">Select 4–64 JPG, PNG or WebP files you have permission to use. Photos are center-cropped and stay on this device.</div>
+<button id="reset" data-ms="Pulihkan contoh">Reset examples</button><div id="notice" role="status"></div><div id="error" role="alert" hidden></div>
+</div>
+<div class="preview">
+<div id="frame">
+<canvas id="picture" width="1152" height="1152" aria-label="Preview"></canvas>
+<div class="toolbar"><button id="tiles" aria-pressed="false" data-ms="Jubin sahaja">Tiles only</button><button id="owner" data-ms="Tukar potret">Change portrait</button><button id="save" data-ms="Simpan JPG">Save JPG</button></div>
+</div>
+<p id="stats" aria-live="polite"></p>
+</div>
+</section>
+<section id="funding">
+<div class="eyebrow"><span></span><b data-ms="Simulasi bulanan · 1,000 pelawat">Monthly scenario · 1,000 visitors</b></div>
+<h2 data-ms="Adakah dana akan bertambah?">Would your shelter raise more?</h2>
+<p data-ms="Bandingkan dengan kutipan biasa. Jika penderma memilih potret dan menggantikan sumbangan biasa, dana mungkin berkurang.">Compare the offer with ordinary giving. If a supporter chooses a portrait in place of a larger gift, the shelter could receive less.</p>
+<div class="fund-grid"><div class="controls">
+<div class="switches"><button data-set="new" data-ms="Semua baharu">All new gifts</button><button data-set="shift" data-ms="Empat bertukar">Four switch</button><button data-set="cost" data-ms="Bayaran balik + upah">Refund + labor</button></div>
+<label for="gifts"><span data-ms="Sumbangan potret RM15">RM15 portrait gifts</span><output id="ng"></output></label><input type="range" id="gifts" min="0" max="50" value="10">
+<label for="prior"><span data-ms="Amaun sumbangan biasa">Ordinary gift size</span><select id="prior"><option value="1500">RM15</option><option value="3000" selected>RM30</option><option value="6000">RM60</option></select></label>
+<label for="lost"><span data-ms="Sumbangan biasa diganti">Ordinary gifts replaced</span><output id="nl"></output></label><input type="range" id="lost" min="0" max="10" value="0">
+<label for="refunds"><span data-ms="Bayaran balik penuh">Full refunds</span><output id="nr"></output></label><input type="range" id="refunds" min="0" max="10" value="0">
+<label for="labor"><span data-ms="Kos pekerja tambahan">Extra staff cost</span><output id="nw"></output></label><input id="labor" type="range" min="0" max="250" step="5" value="0">
+</div>
+<div class="balance" aria-live="polite">
+<b data-ms="Perubahan dana setiap bulan">Change in monthly funds</b>
+<output id="net"></output><p id="next"></p><div id="lines"></div>
+</div></div>
+<div class="notes"><p data-ms="Contoh sahaja. Anggaran caj kad domestik ialah 3% + RM1 dan caj tidak dikembalikan. Rizab operasi RM25. Pemprosesan pada peranti dan pengehosan dalam had percuma. Cukai dan pertikaian tidak termasuk.">Illustration only. Assumes a 3% + RM1 domestic card fee retained on refunds and a RM25 operating reserve. Local processing and hosting within free limits cost RM0. Excludes tax and disputes.</p>
+<p data-ms="Kekalkan pilihan sumbangan biasa. Tawarkan potret secara rawak kepada separuh pelawat. Bandingkan semua kutipan bersih setiap pelawat selama 30 hari selepas caj, bayaran balik dan kos pekerja.">Keep ordinary donations available. Randomly offer the portrait to half of eligible visitors. Compare all settled funds per visitor over 30 days after fees, refunds and extra staff costs.</p></div>
+</section>
+</main>
+<footer class="wrap"><span data-ms="Semua contoh rekaan. Tiada wang dipindahkan.">Fictional samples. No funds are collected.</span><a href="../" data-ms="Kembali ke studio →">Back to the donor studio →</a></footer>
+</body></html>

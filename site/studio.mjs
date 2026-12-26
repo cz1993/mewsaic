@@ -24,6 +24,10 @@ function localize(){
   $('giftTitle').textContent=t('Your digital keepsake','Kenangan digital')
   $('demo').textContent=t('Demo checkout · No real charges','Bayaran simulasi · Tiada caj sebenar')
   $('fiction').textContent=t('All animals and shelters in this demo are fictional.','Semua haiwan dan pusat perlindungan dalam demo ini rekaan.')
+  if($('shelter')){
+    $('shelter').textContent=t('For shelters ↗','Untuk pusat perlindungan ↗')
+    $('shelter').href=bm?'./shelter/?lang=ms':'./shelter/'
+  }
   $('model').textContent=t('Behind the mosaic ↗','Di sebalik mozek ↗')
   label('give',order?.receipt?t('Save your portrait','Simpan potret anda'):giftLabel())
   label('meet',t('Meet the pets','Kenali mereka'))
@@ -208,6 +212,13 @@ $('impact').onclick=()=>{
     $('rate').textContent=n+t(' gifts per 1,000 monthly visitors',' sumbangan setiap 1,000 pelawat bulanan')+' ('+(n/10).toFixed(1)+'%)'
     $('projection').innerHTML=row(t('Gross gifts','Jumlah kasar'),money(n*1500))+row(t('Processing fees','Caj pemprosesan'),money(n*145))+row(t('Hosting + inference','Pengehosan + inferens'),'RM0')+row(t('Operating reserve','Rizab operasi'),'RM25')+row(t('Monthly balance','Baki bulanan'),money(n*1355-2500),'total')
   }
+  const link=document.createElement('a')
+  link.href=bm?'./shelter/?lang=ms#funding':'./shelter/#funding'
+  link.className='outline shelterLink'
+  link.target='_blank'
+  link.rel='noopener noreferrer'
+  link.textContent=t('Test lost gifts and refunds →','Uji kesan penggantian dan bayaran balik →')
+  $('content').append(link)
   $('conversion').oninput=calculate;calculate()
 }
 $('model').onclick=()=>{

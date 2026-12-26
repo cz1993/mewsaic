@@ -1,10 +1,18 @@
 # Mewsaic
 
-[Make a portrait](https://mewsaic-studio.ci-zhu.workers.dev/) · [Reproduce the study on Kaggle](https://www.kaggle.com/code/zhuci1993/mewsaic-64-rescue-stories-in-one-portrait)
+[Make a portrait](https://mewsaic-studio.ci-zhu.workers.dev/) · [Try a smaller shelter gallery](https://mewsaic-studio.ci-zhu.workers.dev/shelter/) · [Reproduce the study on Kaggle](https://www.kaggle.com/code/zhuci1993/mewsaic-64-rescue-stories-in-one-portrait)
 
 One favorite pet photo becomes a downloadable mosaic made of 64 rescue animals. Tap a tile to learn about that animal. Try a gift, save a 3,072 × 3,072 JPEG, and optionally reverse the gift. The English and Bahasa Melayu demo works without a login. All gallery animals and the shelter are fictional. **No money moves.**
 
 ![Mewsaic with the sample dog](preview.png)
+
+## A first step for a smaller shelter
+
+Only 12 of 4,154 rescuer accounts with a qualifying listing in the historical training file had 64 or more such listings. At four, 501 accounts met the threshold. Historical listings are an imperfect indication of a current, permissioned gallery.
+
+The [shelter preview](https://mewsaic-studio.ci-zhu.workers.dev/shelter/) lets a team explore 4–64 images **before** committing to a campaign. Try a sample, tap an animal to highlight its tiles and switch to the unblended view. For your own test, choose multiple photos together. Use one per animal and only images you have permission to include in a downloadable keepsake. The preview works in browser memory, makes a 1,536 px proof and resets on reload. It does not publish your gallery or collect payments. The [separate transfer study](study/README.md) includes source, aggregate evidence and an offline reproduction command.
+
+Use the [funding scenario](https://mewsaic-studio.ci-zhu.workers.dev/shelter/#funding) to test whether portrait gifts could replace existing donations. For example, ten RM15 gifts leave RM110.50 after fees and reserve. If four replace existing RM30 gifts, RM112.40 of other net receipts disappear, so the change is **−RM1.90**. This is a sensitivity check. Real demand, displacement and refund rates are unknown.
 
 ## Try it locally
 
@@ -13,6 +21,7 @@ Use Node 24 or later with npm. From this directory run the following commands. T
 ```sh
 node tests/ledger.mjs
 node tests/placement.mjs
+node tests/shelter.mjs
 npx --yes wrangler@4.177.0 dev --local
 ```
 
