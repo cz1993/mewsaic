@@ -112,12 +112,23 @@ input[type=range]{width:100%;accent-color:var(--teal)}
 #layouts{gap:6px;margin:14px 0}
 #layouts button{padding:8px 3px;min-height:44px;font-size:14px}
 #layouts button[hidden]{display:none}
+@media(max-width:520px){
+  #layouts:has([data-layout="four"]:not([hidden])):has([data-layout="brightness"]:not([hidden])){display:grid;grid-template-columns:1fr 1fr}
+}
 .repeatCounts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;line-height:1.45;color:var(--muted)}
 .repeatCounts span{padding:9px 12px;background:#f0eee5;border-radius:12px}
 .repeatCounts strong{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 .layoutLinks{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650;color:var(--teal)}
 .layoutLinks>*{padding-block:10px}
 @media(max-width:370px){#layouts button{font-size:12px}.repeatCounts span{padding:8px}.repeatCounts strong{font-size:14px}}
+@media(max-height:720px){
+  dialog:has(#layoutPreview){padding:20px 18px}
+  #content:has(#layoutPreview) .tag{display:none}
+  #content:has(#layoutPreview) h2{font-size:25px;margin:2px 0 12px;padding-right:32px}
+  #layoutPreview{width:min(100%,32dvh);margin:10px auto}
+  #layouts,.layoutIntro{margin:9px 0}
+  .layoutIntro{font-size:14px}
+}
 
 /* The directory and pet stories use the same gallery as the mosaic. */
 dialog:has(#directory){width:min(530px,94vw)}

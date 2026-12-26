@@ -550,13 +550,14 @@ function showLayouts(){
     '<div class="options" id="layouts" role="group" aria-label="'+t('Tile placement','Susunan jubin')+'">'+
     '<button data-layout="matched">'+t('Matched','Padanan')+'</button>'+
     '<button data-layout="reversed">'+t('Rotated','Putaran')+'</button>'+
-    '<button data-layout="brightness" hidden>'+t('Brightness','Kecerahan')+'</button></div>'+
+    '<button data-layout="brightness" hidden>'+t('Brightness','Kecerahan')+'</button>'+
+    '<button data-layout="four" hidden>'+t('Four faces','Empat wajah')+'</button></div>'+
     '<div role="status" aria-atomic="true"><div class="repeatCounts">'+
     '<span>'+t('Side repeats','Ulangan sisi')+' <strong id="sideCount"></strong></span>'+
     '<span>'+t('Diagonal repeats','Ulangan pepenjuru')+' <strong id="diagCount"></strong></span></div>'+
     '<p id="placementNote"></p></div>'+
     '<div class="layoutLinks"><button id="backToStudy">← '+t('Photo test','Ujian foto')+'</button>'+
-    '<a target="_blank" rel="noopener noreferrer" href="https://github.com/cz1993/mewsaic/tree/main/study/ablation">'+t('96-photo study ↗','Kajian 96 foto ↗')+'</a></div>')
+    '<a id="layoutStudy" target="_blank" rel="noopener noreferrer">'+t('96-photo study ↗','Kajian 96 foto ↗')+'</a></div>')
   const preview=$('layoutPreview'),buttons=[...$('layouts').children]
   function select(button){
     const [ids,description]=views[button.dataset.layout]
@@ -577,6 +578,7 @@ function showLayouts(){
     $('sideCount').textContent=side+' / 4,512'
     $('diagCount').textContent=diagonal+' / 4,418'
     $('placementNote').textContent=description
+    $('layoutStudy').href='https://github.com/cz1993/mewsaic/tree/main/study/'+(button.dataset.layout==='four'?'neighbors':'ablation')
   }
   for(const b of buttons)b.onclick=()=>select(b)
   $('backToStudy').onclick=()=>$('model').click()
@@ -586,6 +588,14 @@ function showLayouts(){
     views.brightness=[place(current.rgb,palette),t('Brightness sorting scored slightly higher on light and dark detail in all 96 photos. Side repeats averaged 16.6%.','Susunan mengikut kecerahan mendapat skor lebih tinggi untuk butiran cerah dan gelap dalam kesemua 96 foto. Purata ulangan sisi ialah 16.6%.')]
     buttons[2].hidden=false
   })
+  // This optional preview never replaces the studio plan or its saved JPEG.
+  import('./luma.mjs').then(({refine})=>{
+    if(!preview.isConnected || plan!==current)return
+    const ids=refine(current.rgb,palette,current.ids)
+    views.four=[ids,t('Preview only. Each 2 × 2 block has four different pets. In a new test, light and dark detail improved on 91 of 96 photos. Tile colors matched less closely on all 96.',
+      'Pratonton sahaja. Setiap blok 2 × 2 memaparkan empat haiwan berbeza. Dalam ujian baharu, butiran cerah dan gelap bertambah baik pada 91 daripada 96 foto. Padanan warna jubin kurang tepat pada kesemua 96 foto.')]
+    buttons[3].hidden=false
+  }).catch(()=>{ /* Leave the other views usable if this module is unavailable. */ })
 }
 // The gallery is essential. The separate sample sheet must never replace an owner's crop.
 function galleryStatus(){

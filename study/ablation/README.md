@@ -1,12 +1,14 @@
 # How much do the tiles contribute?
 
-[Try the same photo three ways](https://mewsaic-studio.ci-zhu.workers.dev/#placement) · [See all aggregate measurements](results.json)
+[Compare the layouts on one photo](https://mewsaic-studio.ci-zhu.workers.dev/#placement) · [See all aggregate measurements](results.json)
 
 A mosaic here contains 64 rescue faces, each used 36 times. A translucent copy of the original photo sits on top at 53% opacity. Could we place those faces anywhere and let the top layer do all the work?
 
 **Placement matters.** Turn the tile grid around while keeping each little face upright. The same faces still touch. The photo on top stays exactly where it was. The downloaded image now follows the original subject less closely on all 96 photos we tested. This was true for cats and dogs.
 
 **The extra swaps have a different purpose.** Sorting by brightness alone preserved slightly more light and dark detail on every photo. The swaps in the studio eliminated identical faces touching along an edge in this test. They increased diagonal repeats. We kept the studio layout so that a visitor exploring adjacent tiles meets different animals.
+
+**Follow-up.** Can we remove diagonal repeats too? [Four faces](../neighbors/) tests two methods on 96 new photos. Try the optional preview in the same comparison.
 
 ## What we measured
 

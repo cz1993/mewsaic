@@ -35,6 +35,8 @@ def check(browser, scenario):
             return route.abort()
         if name == "brightness.mjs" and scenario == "missing brightness":
             return route.abort()
+        if name == "luma.mjs" and scenario == "missing four":
+            return route.abort()
         if name in hold:
             hold.remove(name)
             pending.append(route)
@@ -44,7 +46,7 @@ def check(browser, scenario):
             posts.append((name, body))
             pending.append(route)
         elif name in ("index.html", "style.css", "mark.svg", "studio.mjs", "render.mjs",
-                      "matcher.mjs", "atlas.mjs", "stories.mjs", "framing.mjs", "brightness.mjs", SAMPLES, ATLAS,
+                      "matcher.mjs", "atlas.mjs", "stories.mjs", "framing.mjs", "brightness.mjs", "luma.mjs", SAMPLES, ATLAS,
                       "assets/sans.woff2", "assets/italic.woff2", "assets/roman.woff2"):
             route.fulfill(path=SITE/name, content_type="text/javascript" if name.endswith(".mjs") else None)
         else:
@@ -149,7 +151,7 @@ def check(browser, scenario):
         expect(find("#originalCrop")).to_be_hidden()
         assert portrait == find("#art").evaluate("c=>c.toDataURL()")
         assert not posts
-    elif scenario in ("compare layouts", "missing brightness"):
+    elif scenario in ("compare layouts", "missing brightness", "missing four"):
         expect(find("#give")).to_be_enabled()
         original = own_photo()
         click("#model")
@@ -161,12 +163,21 @@ def check(browser, scenario):
         click('[data-layout="reversed"]')
         assert preview.evaluate("c=>c.toDataURL()") != original
         assert find(".repeatCounts").inner_text() == counts
-        if scenario == "compare layouts":
+        if scenario != "missing brightness":
             click('[data-layout="brightness"]')
             assert find(".repeatCounts").inner_text() != counts
         else:
             expect(find('[data-layout="brightness"]')).to_be_hidden()
+        if scenario != "missing four":
+            click('[data-layout="four"]')
+            expect(find("#sideCount")).to_have_text("0 / 4,512")
+            expect(find("#diagCount")).to_have_text("0 / 4,418")
+            assert find("#layoutStudy").get_attribute("href").endswith("/study/neighbors")
+            assert preview.evaluate("c=>c.toDataURL()") != original
+        else:
+            expect(find('[data-layout="four"]')).to_be_hidden()
         click('[data-layout="matched"]')
+        assert find("#layoutStudy").get_attribute("href").endswith("/study/ablation")
         assert preview.evaluate("c=>c.toDataURL()") == original
         click("#backToStudy")
         expect(find("#showLayouts")).to_be_visible()
@@ -271,7 +282,7 @@ if __name__ == "__main__":
         print(browser.browser_type.name, browser.version, flush=True)
         for case in ("slow gallery", "missing gallery", "slow samples", "missing samples",
                      "reopen", "disconnect", "rate limit", "switch portrait",
-                     "compare layouts", "missing brightness", "directory",
+                     "compare layouts", "missing brightness", "missing four", "directory",
                      "frame controls", "missing frame helper", "delayed photo"):
             check(browser, case)
         browser.close()
