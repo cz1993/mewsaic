@@ -6,6 +6,8 @@ An average of two can still mean a shortfall in about **41% of months**. If each
 
 All rates are examples. We have no measured conversion rate. These probabilities describe variation at fixed assumptions. They leave out uncertainty in the rates themselves, repeat donors, dependence between visitors and seasonal changes.
 
+[Could a 1,000-visitor pilot detect a real gain?](pilot/README.md) The follow-up study compares portrait sales with total settled gifts when people can still give the ordinary way.
+
 ## Different ways to lose a gift
 
 A donor might switch from an ordinary RM30 donation to a RM15 portrait. Another might leave without giving anything. Counting only portrait receipts misses both effects. A [randomized study of optional gifts in a radio fundraising campaign](https://pmc.ncbi.nlm.nih.gov/articles/PMC5514700/) found that giving could fall. A separate online comparison with a more desirable gift found no detectable drop. We use the possibility of harm to shape the test. We take no response rates from that study.
