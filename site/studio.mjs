@@ -19,7 +19,7 @@ function localize(){
   $('language').ariaLabel=bm?'English':'Bahasa Melayu'
   $('about').textContent=t('How it works','Cara ia berfungsi')
   $('impact').textContent=t('Impact & costs','Impak & kos')
-  $('kicker').textContent=t('Digital portraits for rescue','Potret digital untuk kebajikan haiwan')
+  $('kicker').textContent=t('I chose you. Together, we can help them.','Saya pilih awak. Bersama, kita boleh bantu mereka.')
   $('title').innerHTML=t('One portrait.<br><em>64 little lives.</em>','Satu potret.<br><em>64 si comel.</em>')
   $('sub').textContent=t('Turn a photo of your pet into a mosaic of rescue cats and dogs. Take home the art and help fund their care.','Jadikan foto si manja anda mozek 64 kucing dan anjing yang diselamatkan. Simpan karya dan bantu biayai penjagaan mereka.')
   label('choose',t('Choose a pet photo','Pilih foto si manja'))
@@ -234,7 +234,7 @@ function receipt(o){
     if(downloadURL)URL.revokeObjectURL(downloadURL)
     downloadURL=URL.createObjectURL(blob)
     const link=document.createElement('a')
-    link.id='save';link.href=downloadURL;link.download='Mewsaic-3072.jpg';link.className='download'
+    link.id='save';link.href=downloadURL;link.download='My-Rescue-Mosaic-3072.jpg';link.className='download'
     link.textContent=t('Save portrait','Simpan potret')+' · JPG ↓'
     target.replaceWith(link)
   },'image/jpeg',.96)

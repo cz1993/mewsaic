@@ -94,3 +94,10 @@ input[type=range]{width:100%;accent-color:var(--teal)}
 #shelter{color:var(--teal);font-weight:700;font-size:14px}#shelter:hover{text-decoration:underline}
 #content .shelterLink{display:block;text-decoration:none;font-size:15px}
 @media(max-width:960px){footer{flex-wrap:wrap}}
+
+/* Keep the full name and the language switch visible on narrow screens. */
+.logo{white-space:nowrap}
+#kicker{letter-spacing:.085em}
+@media(max-width:700px){.logo{font-size:22px;gap:7px}.logo img{width:30px;height:30px}header nav{font-size:12px;gap:10px}}
+@media(max-width:550px){.logo{font-size:clamp(17px,5.2vw,23px);letter-spacing:-.05em}.logo img{width:26px;height:26px}#about{display:none}nav{gap:9px}#language{padding:6px 8px}#kicker{letter-spacing:.06em}}
+@media(max-width:370px){header.wrap{height:auto;min-height:68px;flex-wrap:wrap;gap:5px;padding:10px 0}header nav{font-size:11px;gap:6px}.logo{font-size:16px;gap:5px}.logo img{width:23px;height:23px}}

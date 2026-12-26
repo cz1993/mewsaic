@@ -1,6 +1,6 @@
 # How small can a gallery be?
 
-The [main Kaggle study](https://www.kaggle.com/code/zhuci1993/mewsaic-64-rescue-stories-in-one-portrait) tests a fixed 64-animal, synthetic gallery. This supplementary comparison asks whether a shelter with fewer photos could make a preview. The public portrait studio retains its original 64-profile matcher. [Try the smaller gallery preview](https://mewsaic-studio.ci-zhu.workers.dev/shelter/).
+The [main Kaggle study](https://www.kaggle.com/code/zhuci1993/my-rescue-mosaic-one-portrait-64-stories) tests a fixed 64-animal, synthetic gallery. This supplementary comparison asks whether a shelter with fewer photos could make a preview. The public portrait studio retains its original 64-profile matcher. [Try the smaller gallery preview](https://mewsaic-studio.ci-zhu.workers.dev/shelter/).
 
 ## Reason for testing
 

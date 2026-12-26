@@ -1,10 +1,12 @@
-# Mewsaic
+# My Rescue Mosaic
 
-[Make a portrait](https://mewsaic-studio.ci-zhu.workers.dev/) · [Try a smaller shelter gallery](https://mewsaic-studio.ci-zhu.workers.dev/shelter/) · [Reproduce the study on Kaggle](https://www.kaggle.com/code/zhuci1993/mewsaic-64-rescue-stories-in-one-portrait)
+*I chose you. Together, we can help them.*
+
+[Make a portrait](https://mewsaic-studio.ci-zhu.workers.dev/) · [Try a smaller shelter gallery](https://mewsaic-studio.ci-zhu.workers.dev/shelter/) · [Reproduce the study on Kaggle](https://www.kaggle.com/code/zhuci1993/my-rescue-mosaic-one-portrait-64-stories)
 
 One favorite pet photo becomes a downloadable mosaic made of 64 rescue animals. Tap a tile to learn about that animal. Try a gift, save a 3,072 × 3,072 JPEG, and optionally reverse the gift. The English and Bahasa Melayu demo works without a login. All gallery animals and the shelter are fictional. **No money moves.**
 
-![Mewsaic with the sample dog](preview.png)
+![My Rescue Mosaic with a sample dog and cat](preview.png)
 
 ## A first step for a smaller shelter
 

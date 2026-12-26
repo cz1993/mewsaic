@@ -189,7 +189,7 @@ $('save').onclick=()=>{
   output.toBlob(blob=>{
     if(!blob){message(t('Try saving again.','Cuba simpan semula.'));return}
     const link=document.createElement('a')
-    link.href=URL.createObjectURL(blob);link.download='Mewsaic-shelter-preview.jpg';link.click()
+    link.href=URL.createObjectURL(blob);link.download='My-Rescue-Mosaic-shelter-preview.jpg';link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   },'image/jpeg',.94)
 }
